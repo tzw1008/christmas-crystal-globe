@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="description" content="JoJo，圣诞快乐。轻触水晶球，走进为你而下的这场雪。" />
+    <meta name="theme-color" content="#101729" />
+    <title>Christmas Crystal Globe · 2026 给 JoJo 的圣诞雪国</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext x='0' y='34' font-size='36' fill='%23f7c374'%3E%E2%9C%A7%3C/text%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-CtAuiyVC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ogR5vXUQ.css">
+  </head>
+  <body data-mode="loading">
+    <canvas aria-label="圣诞雪国水晶球，可拖动旋转，滚轮或双指缩放"></canvas>
+    <div id="loading" role="status"><span>✧</span>正在点亮雪国</div>
+    <header>
+      <div class="dedication"><strong>For JoJo</strong><span>CHRISTMAS　·　2026</span></div>
+      <div class="audio">
+        <button id="sound" aria-label="开启音乐" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 17V5l11-2v12M9 9l11-2" />
+            <ellipse cx="6" cy="17.5" rx="3" ry="2.5" />
+            <ellipse cx="17" cy="15.5" rx="3" ry="2.5" />
+            <path class="off" d="M3 3l18 18" />
+          </svg>
+        </button>
+        <input id="volume" type="range" aria-label="音量" min="0" max="100" value="43" />
+      </div>
+    </header>
+    <footer>
+      <button id="enter"><i>✧</i>轻触水晶球，进入雪国<i>✧</i></button>
+      <div id="tools">
+        <button id="exit" aria-label="返回水晶球外">
+          <svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18" /></svg>球外
+        </button>
+        <button id="previous" aria-label="上一个景物">‹</button>
+        <button id="view" aria-live="polite">雪国全景</button>
+        <button id="next" aria-label="下一个景物">›</button>
+        <button id="reset">全景</button>
+      </div>
+      <div id="hint">轻点景物靠近 · 拖动环顾 · 滑动滚轮缩放</div>
+    </footer>
+    <dialog aria-label="给 JoJo 的圣诞信">
+      <button id="close" aria-label="合上信笺">×</button>
+      <strong>Dear JoJo,</strong>
+      <p>想把这一晚的雪留给你。<br />等你走到小屋门口，<br />窗里的灯会一直亮着。</p>
+      <p>愿往后的每个冬天，<br />我们都有一起看雪的时间。</p>
+      <em>Merry Christmas</em><small>2026　·　12　·　25</small>
+    </dialog>
+  </body>
+</html>

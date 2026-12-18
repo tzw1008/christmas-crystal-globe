@@ -1,0 +1,26 @@
+{
+  "name": "christmas-crystal-globe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "preview": "vite preview",
+    "test": "node tests/explore.mjs",
+    "format": "prettier --write src scripts tests index.html",
+    "offline": "npm run build && node scripts/offline.mjs",
+    "pages": "npm run build && node scripts/pages.mjs"
+  },
+  "dependencies": {
+    "@fontsource/great-vibes": "^5.2.0",
+    "three": "~0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "~0.180.0",
+    "playwright": "^1.62.1",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}
