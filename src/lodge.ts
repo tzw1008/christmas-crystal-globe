@@ -339,7 +339,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   const frame = group(keepsake, 2.81, 1.102, 0.827)
   frame.rotation.set(-0.065, -0.64, 0, 'YXZ')
   const imageSrc = '__PRIVATE_PORTRAIT__'
-  const photo = imageSrc.startsWith('data:')
+  let photo = imageSrc.startsWith('data:')
     ? await new T.TextureLoader().loadAsync(imageSrc)
     : paint(900, 600, (c) => {
         c.fillStyle = '#f3dbb6'
@@ -351,17 +351,20 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
         c.font = '32px Georgia'
         c.fillText('C H R I S T M A S   ·   2 0 2 6', 450, 398)
       })
-  if (photo.image.width > 2048) {
-    const cv = document.createElement('canvas')
-    cv.width = 2048
-    cv.height = Math.round((2048 * photo.image.height) / photo.image.width)
-    const c = cv.getContext('2d')!
-    c.imageSmoothingQuality = 'high'
-    c.drawImage(photo.image, 0, 0, cv.width, cv.height)
-    photo.image = cv
+  function preparePortrait(photo: T.Texture) {
+    if (photo.image.width > 2048) {
+      const cv = document.createElement('canvas')
+      cv.width = 2048
+      cv.height = Math.round((2048 * photo.image.height) / photo.image.width)
+      const c = cv.getContext('2d')!
+      c.imageSmoothingQuality = 'high'
+      c.drawImage(photo.image, 0, 0, cv.width, cv.height)
+      photo.image = cv
+    }
+    photo.colorSpace = T.SRGBColorSpace
+    photo.anisotropy = 8
   }
-  photo.colorSpace = T.SRGBColorSpace
-  photo.anisotropy = 8
+  preparePortrait(photo)
   // Undo the display curve for the print only, preserving the original colours.
   const paper = new T.ShaderMaterial({
     uniforms: { portrait: { value: photo } },
@@ -486,7 +489,16 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     stone,
     view,
     tree: tree.g,
-    photo,
+    get photo() {
+      return photo
+    },
+    async setPortrait(url: string) {
+      const next = await new T.TextureLoader().loadAsync(url)
+      preparePortrait(next)
+      paper.uniforms.portrait.value = next
+      photo.dispose()
+      photo = next
+    },
     tick(t: number) {
       mobile.rotation.y = 0.208 * Math.sin(t * 0.44)
       mobile.rotation.z = 0.039 * Math.sin(t * 0.68)

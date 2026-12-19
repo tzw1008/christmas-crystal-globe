@@ -1,3 +1,5 @@
+import { renderLetter } from './letter.mjs'
+import { randomBytes, pbkdf2Sync, createCipheriv } from 'node:crypto'
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
 const file = (name) => readFileSync('dist/' + name, 'utf8')
 const data = (name, type) => 'data:' + type + ';base64,' + readFileSync('dist/' + name).toString('base64')
@@ -24,29 +26,17 @@ if (html.includes('./assets/') || !html.includes('__PRIVATE_PORTRAIT__'))
 if (process.argv.includes('--family')) {
   mkdirSync('private', { recursive: true, mode: 0o700 })
   const photo = readFileSync('private/family.jpg')
-  let family = html.replace('__PRIVATE_PORTRAIT__', 'data:image/jpeg;base64,' + photo.toString('base64'))
   const local = readdirSync('private')
+  const pin = local.includes('door.pin') ? readFileSync('private/door.pin', 'utf8').trim() : null
+  if (pin !== null && !/^\d{4}$/.test(pin)) throw Error('Expected four digits in private/door.pin')
+  let family = pin
+    ? html
+    : html.replace('__PRIVATE_PORTRAIT__', 'data:image/jpeg;base64,' + photo.toString('base64'))
+  let cabin = Buffer.alloc(0),
+    cabinMime = ''
   if (local.includes('letter.txt')) {
-    const paragraphs = readFileSync('private/letter.txt', 'utf8')
-      .trim()
-      .replaceAll('\r', '')
-      .split(/\n\s*\n/)
-    if (paragraphs.length < 3) throw Error('Letter needs a greeting, body and closing')
-    const markup = paragraphs
-      .map((part, i) => {
-        const tag = i === 0 ? 'strong' : i === paragraphs.length - 1 ? 'em' : 'p'
-        const lines = part
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;')
-          .replace(/[^，\n]+，?/g, (phrase) => (tag === 'p' ? '<span>' + phrase + '</span>' : phrase))
-          .replaceAll('\n', '<br>')
-        return '<' + tag + '>' + lines + '</' + tag + '>'
-      })
-      .join('\n')
-    family = family.replace(
-      /<article id="message">[\s\S]*?<\/article>/,
-      () => '<article id="message" class="personal">' + markup + '</article>',
+    family = family.replace(/<article id="message">[\s\S]*?<\/article>/, () =>
+      renderLetter(readFileSync('private/letter.txt', 'utf8')),
     )
   }
   for (const [stem, id] of [
@@ -58,10 +48,42 @@ if (process.argv.includes('--family')) {
     if (!tracks.length) continue
     const name = tracks[0]
     const mime = name.toLowerCase().endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4'
+    if (pin && stem === 'cabin') {
+      cabin = readFileSync('private/' + name)
+      cabinMime = mime
+      family = family.replace('</body>', '<audio id="cabin-track" preload="none" loop></audio></body>')
+      continue
+    }
     const src = 'data:' + mime + ';base64,' + readFileSync('private/' + name).toString('base64')
     family = family.replace(
       '</body>',
       () => '<audio id="' + id + '" preload="none" loop src="' + src + '"></audio></body>',
+    )
+  }
+  if (pin) {
+    const salt = randomBytes(16),
+      iv = randomBytes(12)
+    const key = pbkdf2Sync(pin, salt, 600000, 32, 'sha256')
+    const cipher = createCipheriv('aes-256-gcm', key, iv)
+    const bytes = Buffer.concat([
+      cipher.update(photo),
+      cipher.update(cabin),
+      cipher.final(),
+      cipher.getAuthTag(),
+    ])
+    const contents = {
+      salt: salt.toString('base64'),
+      iv: iv.toString('base64'),
+      bytes: bytes.toString('base64'),
+      photoSize: photo.length,
+      mime: cabinMime,
+    }
+    family = family.replace(
+      '</body>',
+      () =>
+        '<script id="door-config" data-mode="offline" type="application/json">' +
+        JSON.stringify(contents) +
+        '</script></body>',
     )
   }
   writeFileSync('private/JoJos-Winter.html', family, { mode: 0o600 })

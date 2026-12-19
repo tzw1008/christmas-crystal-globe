@@ -8,6 +8,7 @@ import { magic } from './magic'
 import { pond } from './pond'
 import { cabin, installExterior } from './lodge'
 import { lens } from './lens'
+import { cabinDoor } from './door'
 import { MusicBox } from './music'
 
 const el = <K extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as K
@@ -51,6 +52,7 @@ async function start() {
   const world = new T.Scene(),
     camera = new T.PerspectiveCamera(34, 1, 0.035, 100)
   const optical = lens(renderer, world, camera, mobile)
+  el('progress').textContent = '等第一片雪落下'
   const room = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer),
     reflections = pmrem.fromScene(room, 0.04)
@@ -156,10 +158,35 @@ async function start() {
     },
   ]
   const post = await optical
-  const [home] = await Promise.all([
-    cabin(world, post.dome, mobile),
-    installExterior(world, house.g, post.pedestal),
-  ])
+  el('progress').textContent = '正在点亮小屋的灯'
+  await installExterior(world, house.g, post.pedestal)
+  type Home = Awaited<ReturnType<typeof cabin>>
+  let home: Home | undefined
+  let preparing: Promise<Home> | undefined
+  let disposed = false
+  function prepareHome() {
+    return (preparing ??= cabin(world, post.dome, mobile)
+      .then((result) => {
+        if (disposed) {
+          releaseScene(result.room)
+          result.photo.dispose()
+          throw Error('Closed')
+        }
+        home = result
+        ;[home.stone, home.view, home.keepsake, home.tree, home.cradle].forEach((group, i) => {
+          places[7 + i].group = group
+        })
+        return result
+      })
+      .catch((error) => {
+        preparing = undefined
+        throw error
+      }))
+  }
+  const door = cabinDoor(async (url) => {
+    const room = await prepareHome()
+    await room.setPortrait(url)
+  })
   places.push(
     {
       name: '小屋全景',
@@ -179,7 +206,7 @@ async function start() {
       distance: 3.46,
       span: 4.77,
       width: 4.18,
-      group: home.stone,
+      group: null,
     },
     {
       name: '窗外的雪',
@@ -189,7 +216,7 @@ async function start() {
       distance: 3.51,
       span: 4.09,
       width: 3.83,
-      group: home.view,
+      group: null,
     },
     {
       name: '纪念相框',
@@ -199,7 +226,7 @@ async function start() {
       distance: 1.19,
       span: 0.992,
       width: 0.91,
-      group: home.keepsake,
+      group: null,
     },
     {
       name: '炉边的树',
@@ -209,7 +236,7 @@ async function start() {
       distance: 3.51,
       span: 3.96,
       width: 2.94,
-      group: home.tree,
+      group: null,
     },
     {
       name: '小花生的摇篮',
@@ -219,7 +246,7 @@ async function start() {
       distance: 2.29,
       span: 2.99,
       width: 2.02,
-      group: home.cradle,
+      group: null,
     },
     {
       name: '星光池塘',
@@ -358,7 +385,27 @@ async function start() {
   }
   let unwrapping = false
   function go(toInside: boolean, index = 0) {
-    if (moving || unwrapping) return
+    if (moving || unwrapping || door?.dialog.open) return
+    if (toInside && !inside && !preparing)
+      void prepareHome().catch(() => {
+        /* retry at the door */
+      })
+    if (selected === 1 && index === 1 && toInside) index = 6
+    if (toInside && inRoom(index) && !inRoom(selected) && door?.locked) {
+      door.ask(() => go(true, index))
+      return
+    }
+    if (toInside && inRoom(index) && !home) {
+      el('hint').textContent = '正在点亮壁炉…'
+      void prepareHome()
+        .then(() => {
+          if (!moving && inside && selected === 1) go(true, index)
+        })
+        .catch(() => {
+          el('hint').textContent = '小屋还没准备好，轻点木门重试'
+        })
+      return
+    }
     if (inside && selected === 9 && index === 9) index = 6
     if (!chosen) {
       chosen = true
@@ -384,7 +431,6 @@ async function start() {
     prior = selected
     if (index === 9 && inRoom(prior) && prior !== 9) photoFrom = prior
     if (index === 6 && prior === 9) index = photoFrom
-    if (prior === 1 && index === 1 && toInside) index = 6
     if (inRoom(prior) || prior === 1 || prior === 0) saved.set(prior, [az, elv, mag])
     moving = true
     destination = toInside
@@ -571,7 +617,13 @@ async function start() {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (moving || letter.open || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return
+      if (
+        moving ||
+        letter.open ||
+        door?.dialog.open ||
+        (e.target instanceof HTMLInputElement && e.key !== 'Escape')
+      )
+        return
       if (e.key === 'Escape' && inside) back()
       if (e.key === 'ArrowRight' && inside) el('next').click()
       if (e.key === 'ArrowLeft' && inside) el('previous').click()
@@ -676,7 +728,7 @@ async function start() {
     house.tick(time)
     pool.tick(time)
     boxes.tick(unwrapping || letter.open, dt, camera.position)
-    if (indoor) home.tick(time)
+    if (indoor) home!.tick(time)
     post.render(
       time,
       outer,
@@ -684,7 +736,7 @@ async function start() {
       1 + travel * 0.76,
       camera.position.distanceTo(target),
       indoor ? 0 : aperture,
-      indoor ? home.room : world,
+      indoor ? home!.room : world,
       threshold,
     )
     moon.shadow.autoUpdate = false
@@ -701,15 +753,10 @@ async function start() {
   draw(performance.now())
   updateUI()
   renderer.setAnimationLoop(draw)
-  function dispose() {
-    renderer.setAnimationLoop(null)
-    events.abort()
-    music.dispose()
-    pool.dispose()
-    const stand = post.dispose()
+  function releaseScene(...scenes: T.Scene[]) {
     const all = new Set<T.Material | T.BufferGeometry | T.Texture | T.InstancedMesh>()
-    home.photo.dispose()
-    for (const scene of [world, stand, home.room])
+
+    for (const scene of scenes)
       scene.traverse((a) => {
         if (a instanceof T.InstancedMesh) all.add(a)
         if (a instanceof T.Mesh || a instanceof T.Points || a instanceof T.Sprite || a instanceof T.Line) {
@@ -721,6 +768,17 @@ async function start() {
         }
       })
     all.forEach((x) => x.dispose())
+  }
+  function dispose() {
+    renderer.setAnimationLoop(null)
+    events.abort()
+    music.dispose()
+    door?.dispose()
+    pool.dispose()
+    const stand = post.dispose()
+    disposed = true
+    home?.photo.dispose()
+    releaseScene(world, stand, ...(home ? [home.room] : []))
     moon.shadow.dispose()
     reflections.dispose()
     renderer.dispose()

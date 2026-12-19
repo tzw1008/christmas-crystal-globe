@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 
-const server = process.env.SITE_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 4179 } })
+const server = process.env.SITE_URL
+  ? null
+  : await preview({ base: '/christmas-crystal-globe/', preview: { host: '127.0.0.1', port: 4179 } })
 const url = process.env.SITE_URL ?? server.resolvedUrls.local[0]
 const safari = process.env.ENGINE === 'webkit'
 const browser = safari
@@ -14,9 +17,24 @@ async function exercise(phone) {
     viewport: phone ? { width: 390, height: 844 } : { width: 1320, height: 800 },
     isMobile: phone,
     hasTouch: phone,
-    reducedMotion: 'reduce',
+    reducedMotion: process.env.NORMAL ? 'no-preference' : 'reduce',
   })
   const errors = []
+  const requested = []
+  const screenshot = async (name) => {
+    if (process.env.SHOTS)
+      await p.screenshot({
+        path:
+          process.env.SHOTS +
+          '/' +
+          (safari ? 'webkit' : 'chrome') +
+          (phone ? '-phone-' : '-desktop-') +
+          name +
+          '.jpg',
+        quality: 90,
+      })
+  }
+  p.on('request', (r) => requested.push(new URL(r.url()).pathname.split('/').at(-1)))
   p.on('pageerror', (e) => errors.push(String(e)))
   p.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
@@ -41,7 +59,7 @@ async function exercise(phone) {
       return Math.max(...samples.map(Math.abs))
     }
   })
-  const state = (mode) => p.waitForSelector('[data-mode="' + mode + '"]', { timeout: 15000 })
+  const state = (mode) => p.waitForSelector('[data-mode="' + mode + '"]', { timeout: 55000 })
   const tap = async (x, y) => (phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y))
   const check = async (n) => {
     await state('inside')
@@ -50,10 +68,21 @@ async function exercise(phone) {
   try {
     await p.goto(url)
     await state('outside')
+    const locked = await p.locator('#door-config').count()
+    if (process.env.SITE_URL) assert.ok(locked, 'Live page has no password entrance')
+    if (process.env.EXPECT_REVISION)
+      assert.equal(
+        await p.locator('meta[name=revision]').getAttribute('content'),
+        process.env.EXPECT_REVISION,
+      )
+    if (locked) assert.ok(!requested.some((x) => ['keepsake.json', 'lodge.glb.gz', 'hearth.mp3'].includes(x)))
+    await screenshot('globe')
     assert.equal(await p.evaluate(() => window.peak()), 0)
     await tap(...(phone ? [195, 415] : [660, 390]))
     await check('雪国全景')
     await p.waitForFunction(() => window.peak() > 0.002)
+    if (locked) await p.waitForFunction(() => document.querySelector('#family-track').currentTime > 0.1)
+    await screenshot('village')
     await p.click('#sound')
     await p.waitForFunction(() => window.peak() < 0.0001)
     await p.locator('#volume').focus()
@@ -83,6 +112,28 @@ async function exercise(phone) {
       console.log(phone ? 'phone' : 'desktop', names[i])
       if (i === 0) {
         await tap(...(phone ? [177, 466] : [638, 480]))
+        if (locked) {
+          const pin = process.env.DOOR_CODE || readFileSync('private/door.pin', 'utf8').trim()
+          await p.waitForSelector('#cabin-door[open]')
+          await screenshot('door')
+          await p.fill('#door-code', pin === '1111' ? '2222' : '1111')
+          await p.click('.unlock')
+          await p.waitForSelector('#door-code[aria-invalid=true]')
+          assert.match(await p.textContent('#door-status'), /密码不对/)
+          assert.equal(await p.getAttribute('body', 'data-scene'), '1')
+          await p.click('.leave')
+          await p.click('#view')
+          await p.fill('#door-code', pin)
+          await p.click('.unlock')
+          await p.waitForSelector('[data-scene="6"]', { timeout: 25000 })
+          await p.waitForFunction(
+            () =>
+              document.querySelector('#cabin-track').currentTime > 0.1 &&
+              document.querySelector('#family-track').paused,
+          )
+          console.log('door, cabin audio and photo decode ok')
+          await screenshot('room')
+        }
         await check('小屋全景')
         const sights = phone
           ? [
@@ -101,12 +152,29 @@ async function exercise(phone) {
           await tap(sx, sy)
           await check(label)
           console.log('cabin', label)
-          if (label === '纪念相框') assert.ok(await p.locator('#anniversary').isVisible())
+          if (label === '纪念相框') {
+            assert.ok(await p.locator('#anniversary').isVisible())
+            await screenshot('portrait')
+            if (phone) {
+              await p.setViewportSize({ width: 844, height: 390 })
+              await p.waitForTimeout(650)
+              await check('纪念相框')
+              await screenshot('landscape')
+              await p.setViewportSize({ width: 390, height: 844 })
+              await p.waitForTimeout(500)
+            }
+          }
           await p.click('#reset')
           await check('小屋全景')
         }
         await p.click('#exit')
         await check(names[0])
+        if (locked)
+          await p.waitForFunction(
+            () =>
+              document.querySelector('#cabin-track').paused &&
+              !document.querySelector('#family-track').paused,
+          )
       }
       if (i === 2) {
         await tap(...(phone ? [195, 415] : [660, 400]))
@@ -117,7 +185,13 @@ async function exercise(phone) {
       if (i === 4) {
         await p.click('#view')
         await p.waitForSelector('dialog[open]')
-        assert.ok(await p.locator('dialog').isVisible())
+        assert.ok(await p.locator('dialog[open]').isVisible())
+        await screenshot('letter')
+        if (locked)
+          assert.equal(
+            (await p.locator('#message').innerText()).replace(/\s/g, ''),
+            readFileSync('release/letter.txt', 'utf8').replace(/\s/g, ''),
+          )
         await p.click('#close')
       }
       await p.click('#reset')
@@ -166,8 +240,8 @@ async function exercise(phone) {
   }
 }
 try {
-  await exercise(false)
-  await exercise(true)
+  if (!process.env.PHONE_ONLY) await exercise(false)
+  if (!process.env.DESKTOP_ONLY) await exercise(true)
 } finally {
   await browser.close()
   await server?.close()
