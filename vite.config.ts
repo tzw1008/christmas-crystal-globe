@@ -2,9 +2,23 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   base: './',
+  server: {
+    fs: {
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/private/**',
+        '**/IMG_*',
+        '**/Clipboard*',
+        '**/ChatGPT*',
+      ],
+    },
+  },
   build: {
     // This single WebGL scene uses Three on its first frame. Keep one JS bundle
     // for the standalone, network-free edition as well as the hosted page.
-    chunkSizeWarningLimit: 620,
+    chunkSizeWarningLimit: 700,
   },
 })

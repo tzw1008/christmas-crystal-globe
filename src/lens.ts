@@ -34,6 +34,7 @@ void main(){
 const compose = `
 varying vec2 v;
 uniform sampler2D world,depth,base,room,bloom;
+uniform float threshold;
 uniform float time,aspect,radius,outer,flash,zoom,focus,aperture;
 uniform vec2 px;
 float sat(float x){return clamp(x,0.,1.);}
@@ -112,7 +113,7 @@ void main(){
  }else c=village(v,(v-.5)*.018*flash);
  c+=vec3(.49,.66,1.)*flash*(.112+dot(q,q)*1.7);
  c*=1.-.34*smoothstep(.2,.795,length(v-.5));
- gl_FragColor=vec4(tonemap(c*.88),1.);
+ gl_FragColor=vec4(mix(tonemap(c*.88),vec3(1.,.765,.42),threshold),1.);
  #include <colorspace_fragment>
 }`
 async function texture(path: string, color: string) {
@@ -163,6 +164,7 @@ export async function lens(
     pong = target(false)
   image.depthTexture = new T.DepthTexture(1, 1)
   const uniforms = {
+    threshold: { value: 0 },
     room: { value: room },
     world: { value: image.texture },
     depth: { value: image.depthTexture },
@@ -188,6 +190,8 @@ export async function lens(
   scene.add(screen)
   let cached = ''
   return {
+    pedestal,
+    dome,
     resize(w: number, h: number) {
       cached = ''
       image.setSize(w, h)
@@ -198,10 +202,20 @@ export async function lens(
       uniforms.aspect.value = w / h
       uniforms.px.value.set(1 / w, 1 / h)
     },
-    render(t: number, outer: number, flash: number, zoom: number, focus: number, aperture: number) {
+    render(
+      t: number,
+      outer: number,
+      flash: number,
+      zoom: number,
+      focus: number,
+      aperture: number,
+      active = world,
+      threshold = 0,
+    ) {
       const u = uniforms
       outside.value = outer
       u.time.value = t
+      u.threshold.value = threshold
       u.flash.value = flash
       u.zoom.value = zoom
       u.focus.value = focus
@@ -221,7 +235,7 @@ export async function lens(
         }
       }
       renderer.setRenderTarget(image)
-      renderer.render(world, camera)
+      renderer.render(active, camera)
       screen.material = diffuse
       taps.src.value = image.texture
       taps.delta.value.set(1 / ping.width, 0)

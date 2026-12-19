@@ -6,6 +6,7 @@ import { landscape, presents, snowman } from './village'
 import { chalet } from './chalet'
 import { magic } from './magic'
 import { pond } from './pond'
+import { cabin, installExterior } from './lodge'
 import { lens } from './lens'
 import { MusicBox } from './music'
 
@@ -17,6 +18,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const music = new MusicBox()
 function sound(enabled: boolean) {
   music.set(enabled)
+  if (enabled && document.body.dataset.mode === 'inside')
+    music.environment(Number(document.body.dataset.scene) >= 6 ? 'home' : 'snow')
   el('sound').setAttribute('aria-pressed', String(music.enabled))
   el('sound').setAttribute('aria-label', music.enabled ? '关闭音乐' : '开启音乐')
 }
@@ -140,6 +143,74 @@ async function start() {
     },
   ]
   const post = await optical
+  const [home] = await Promise.all([
+    cabin(world, post.dome, mobile),
+    installExterior(world, house.g, post.pedestal).catch(() => console.warn('Using standard pedestal')),
+  ])
+  places.push(
+    {
+      name: '小屋全景',
+      target: V(0, 1.54, -2.95),
+      angle: 0,
+      lift: 0,
+      distance: 7.32,
+      span: 7.64,
+      width: 12.5,
+      group: null,
+    },
+    {
+      name: '壁炉',
+      target: V(0, 1.74, -3.23),
+      angle: -0.08,
+      lift: 0,
+      distance: 3.46,
+      span: 4.77,
+      width: 4.18,
+      group: home.stone,
+    },
+    {
+      name: '窗外的雪',
+      target: V(-3.85, 1.78, -0.37),
+      angle: 1.11,
+      lift: 0,
+      distance: 3.51,
+      span: 4.09,
+      width: 3.83,
+      group: home.view,
+    },
+    {
+      name: '纪念相框',
+      target: V(2.81, 1.102, 0.827),
+      angle: -0.64,
+      lift: 0.065,
+      distance: 1.19,
+      span: 0.992,
+      width: 0.91,
+      group: home.keepsake,
+    },
+    {
+      name: '炉边的树',
+      target: V(2.043, 1.37, -3.028),
+      angle: -0.255,
+      lift: 0.059,
+      distance: 3.51,
+      span: 3.96,
+      width: 2.94,
+      group: home.tree,
+    },
+  )
+  const fullscreen = el('fullscreen')
+  if (document.fullscreenEnabled) {
+    fullscreen.hidden = false
+    fullscreen.onclick = () => {
+      void (
+        document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+      ).catch(() => {})
+    }
+  }
+  let prior = 0,
+    photoFrom = 6
+  const saved = new Map<number, number[]>()
   let ratio = 1,
     quality = 1,
     frames = 0,
@@ -200,6 +271,21 @@ async function start() {
           d,
         ),
       )
+    if (i >= 6) {
+      if (i === 6) {
+        eye.set(0, 1.6, 4.37)
+        const aim = o.target.clone().add(V(-az * 7.6, elv * 5, 0))
+        return { eye, aim, fov: degrees(Math.max(0.553, 1.056 / Math.max(0.48, ratio)) / mag) }
+      }
+      eye.x = clamp(eye.x, -3.17, 3.38)
+      eye.z = clamp(eye.z, -1.2, 4.42)
+      eye.y = clamp(eye.y, 0.974, 3.18)
+      return {
+        eye,
+        aim: o.target.clone(),
+        fov: degrees((Math.max(o.span, o.width / ratio) * 0.5) / o.distance),
+      }
+    }
     eye.y = Math.max(0.58, eye.y)
     eye.z = Math.max(eye.z, 2.52)
     if (eye.distanceTo(center) > 6.84) eye.sub(center).setLength(6.84).add(center)
@@ -214,7 +300,11 @@ async function start() {
   function updateUI() {
     document.body.dataset.mode = moving ? 'travel' : inside ? 'inside' : 'outside'
     el('view').textContent = places[selected].name
-    el('view').disabled = selected !== 5
+    document.body.dataset.scene = moving ? '' : String(selected)
+    el('view').disabled = ![1, 5].includes(selected)
+    if (selected === 1) el('view').textContent = '打开木门'
+    el('exit').textContent = selected >= 6 ? '出门' : '← 球外'
+    el('exit').setAttribute('aria-label', selected >= 6 ? '回到门口' : '返回水晶球外')
     el('reset').textContent = selected ? '全景' : '复位'
     el('reset').disabled = selected === 0 && yaw === 0 && zoom === 1 && pitch === 0
     el('hint').textContent =
@@ -223,11 +313,18 @@ async function start() {
         : selected
           ? '拖动观察 · ' + (mobile ? '双指缩放' : '滚轮缩放') + ' · 点全景返回'
           : '轻点景物靠近 · 拖动环顾 · ' + (mobile ? '双指缩放' : '滚轮缩放')
+    if (selected === 1) el('hint').textContent = '轻点木门，进屋暖一暖'
+    if (selected >= 6) {
+      el('hint').textContent =
+        selected === 6 ? '轻点壁炉、落地窗或金色相框' : selected === 9 ? '' : '拖动观察 · 返回小屋全景'
+      el('reset').textContent = selected === 6 ? '复位' : '返回'
+    }
     canvas.style.cursor = inside ? 'grab' : 'pointer'
   }
   let unwrapping = false
   function go(toInside: boolean, index = 0) {
     if (moving || unwrapping) return
+    if (inside && selected === 9 && index === 9) index = 6
     if (!chosen) {
       chosen = true
       sound(true)
@@ -244,29 +341,57 @@ async function start() {
       )
       return
     }
+    prior = selected
+    if (index === 9 && prior >= 6 && prior !== 9) photoFrom = prior
+    if (index === 6 && prior === 9) index = photoFrom
+    if (prior === 1 && index === 1 && toInside) index = 6
+    if (prior >= 6 || prior === 1 || prior === 0) saved.set(prior, [az, elv, mag])
     moving = true
     destination = toInside
     selected = index
     startAt = performance.now()
     from = travel
     duration = reduced ? 400 : inside === toInside ? 1320 : toInside ? 4300 : 2850
+    if (prior >= 6 !== selected >= 6) duration = reduced ? 520 : 2840
     oldPos.copy(camera.position)
     oldLook.copy(target)
     oldFov = camera.fov
     oldA = aperture
     yaw = pitch = az = elv = 0
     zoom = mag = 1
+    if (
+      prior !== index &&
+      saved.has(index) &&
+      ((prior === 9 && index === photoFrom) ||
+        (index === 6 && prior > 6) ||
+        (index === 1 && prior >= 6) ||
+        (index === 0 && prior > 0 && toInside))
+    ) {
+      ;[yaw, pitch, zoom] = saved.get(index)!
+      az = yaw
+      elv = pitch
+      mag = zoom
+    }
     lastTouch = time
     if (index === 3) lights.scatter()
-    music.chime(toInside === inside ? [72 + index, 79 + index] : toInside ? [76, 83, 88] : [83, 76, 72], 0.17)
+    if (prior >= 6 !== index >= 6 || toInside !== inside)
+      music.environment(index >= 6 ? 'home' : toInside ? 'snow' : 'desk')
+    if (index === 9) music.chime([79])
+    else if (toInside === inside && index !== 6) music.chime(index === 3 ? [76, 79, 84] : [72, 79], 0.17)
     updateUI()
   }
+  function back() {
+    if (selected >= 6) go(true, selected === 6 ? 1 : 6)
+    else go(selected > 0)
+  }
   el('enter').onclick = () => go(true)
-  el('exit').onclick = () => go(false)
-  el('reset').onclick = () => go(true)
-  el('view').onclick = () => go(true, 5)
-  el('next').onclick = () => go(true, (selected % 5) + 1)
-  el('previous').onclick = () => go(true, selected < 2 ? 5 : selected - 1)
+  el('exit').onclick = () => (selected >= 6 ? go(true, 1) : go(false))
+  el('reset').onclick = () => go(true, selected >= 6 ? 6 : 0)
+  el('view').onclick = () => go(true, selected === 1 ? 6 : 5)
+  el('next').onclick = () =>
+    go(true, selected >= 6 ? (selected === 10 ? 7 : selected + 1) : (selected % 5) + 1)
+  el('previous').onclick = () =>
+    go(true, selected >= 6 ? (selected <= 7 ? 10 : selected - 1) : selected < 2 ? 5 : selected - 1)
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
   function pick(x: number, y: number) {
@@ -282,13 +407,23 @@ async function start() {
     let nearest = Infinity,
       index = -1
     places.forEach(({ group }, i) => {
-      if (!group) return
+      if (!group || i >= 6 !== selected >= 6) return
       const hits = ray.intersectObject(group).filter((h) => h.object instanceof T.Mesh)
       if (hits.length && hits[0].distance < nearest) {
         index = i
         nearest = hits[0].distance
       }
     })
+    if (selected >= 6) {
+      const screen = V(2.81, 1.102, 0.827).project(camera)
+      if (
+        index < 0 &&
+        screen.z < 1 &&
+        Math.hypot((pointer.x - screen.x) * innerWidth, (pointer.y - screen.y) * innerHeight) < 65
+      )
+        return 9
+      return index
+    }
     if (index < 0 && mobile) {
       // A finger covers several particles. Only expand into empty screen space.
       const tip = V(4.16, 3.78, -1.52).project(camera),
@@ -307,6 +442,7 @@ async function start() {
   }
   let moved = 0
   function magnify(f: number) {
+    if (selected === 9) return
     zoom = clamp(zoom * f, inside ? 0.84 : 0.94, inside ? 1.54 : 1.1)
     lastTouch = time
     el('reset').disabled = false
@@ -337,9 +473,26 @@ async function start() {
       magnify(distance() / prev)
       return
     }
-    const limit = inside ? (selected === 3 ? 0.35 : selected === 1 ? 0.7 : 0.87) : 1.14
+    if (selected === 9) return
+    const limit =
+      selected >= 6
+        ? selected === 6
+          ? 0.86
+          : 0.24
+        : inside
+          ? selected === 3
+            ? 0.35
+            : selected === 1
+              ? 0.7
+              : 0.87
+          : 1.14
     yaw = clamp(yaw - dx * 0.0058, -limit, limit)
-    if (inside) pitch = clamp(pitch + dy * 0.004, -0.17, 0.43)
+    if (inside)
+      pitch = clamp(
+        pitch + dy * (selected === 6 ? -0.004 : 0.004),
+        selected >= 6 ? -0.135 : -0.17,
+        selected >= 6 ? 0.17 : 0.43,
+      )
     el('reset').disabled = false
   }
   canvas.onpointerup = (e) => {
@@ -362,7 +515,7 @@ async function start() {
     'keydown',
     (e) => {
       if (moving || letter.open || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return
-      if (e.key === 'Escape' && inside) go(selected > 0)
+      if (e.key === 'Escape' && inside) back()
       if (e.key === 'ArrowRight' && inside) el('next').click()
       if (e.key === 'ArrowLeft' && inside) el('previous').click()
       if (e.key === 'Enter' && e.target === document.body && !inside) go(true)
@@ -403,6 +556,9 @@ async function start() {
       .multiplyScalar(outsideDistance)
       .add(center)
     const pose = position(selected)
+    let indoor = selected >= 6,
+      threshold = 0
+    house.hinge.rotation.y = 0
     if (moving) {
       const u = clamp((now - startAt) / duration, 0, 1),
         k = u * u * (3 - 2 * u)
@@ -415,6 +571,26 @@ async function start() {
       camera.position.lerpVectors(oldPos, end, k)
       target.lerpVectors(oldLook, aim, k)
       aperture = T.MathUtils.lerp(oldA, selected ? 0.87 : 0, k)
+      if (prior >= 6 !== selected >= 6) {
+        const entering = selected >= 6,
+          s = entering ? u : 1 - u
+        indoor = s >= 0.66
+        threshold = T.MathUtils.smoothstep(s, 0.44, 0.66) * (1 - T.MathUtils.smoothstep(s, 0.66, 0.94))
+        const ext = entering ? oldPos : pose.eye,
+          view = entering ? oldLook : pose.aim
+        const roomEye = entering ? pose.eye : oldPos,
+          roomAim = entering ? pose.aim : oldLook
+        if (!indoor) {
+          const t = T.MathUtils.smoothstep(s, 0, 0.72)
+          camera.position.lerpVectors(ext, V(-1.74, 1.15, 1.04), t)
+          target.lerpVectors(view, V(-1.8, 1.14, 0.38), t)
+          house.hinge.rotation.y = -1.42 * T.MathUtils.smoothstep(s, 0.17, 0.59)
+        } else {
+          const t = T.MathUtils.smoothstep(s, 0.56, 1)
+          camera.position.lerpVectors(V(0, 1.57, 4.71), roomEye, t)
+          target.lerpVectors(V(0, 1.5, -2), roomAim, t)
+        }
+      }
       if (u === 1) {
         inside = destination
         moving = false
@@ -436,14 +612,24 @@ async function start() {
       crossing = true
     }
     if (!moving) crossing = false
-    const outer = T.MathUtils.smoothstep(d, 7.01, 10)
+    const outer = indoor ? 0 : T.MathUtils.smoothstep(d, 7.01, 10)
     fog.density = T.MathUtils.lerp(0.008, 0.034, travel)
     lights.tick(time, canvas.height * 0.5 * camera.projectionMatrix.elements[5])
     tree.tick(time)
     house.tick(time)
     pool.tick(time)
     boxes.tick(unwrapping || letter.open, dt)
-    post.render(time, outer, flash, 1 + travel * 0.76, camera.position.distanceTo(target), aperture)
+    if (indoor) home.tick(time)
+    post.render(
+      time,
+      outer,
+      flash,
+      1 + travel * 0.76,
+      camera.position.distanceTo(target),
+      indoor ? 0 : aperture,
+      indoor ? home.room : world,
+      threshold,
+    )
     moon.shadow.autoUpdate = false
     frames++
     if (now - began > 3200 && !document.hidden) {
@@ -465,7 +651,8 @@ async function start() {
     pool.dispose()
     const stand = post.dispose()
     const all = new Set<T.Material | T.BufferGeometry | T.Texture | T.InstancedMesh>()
-    for (const scene of [world, stand])
+    home.photo.dispose()
+    for (const scene of [world, stand, home.room])
       scene.traverse((a) => {
         if (a instanceof T.InstancedMesh) all.add(a)
         if (a instanceof T.Mesh || a instanceof T.Points || a instanceof T.Sprite || a instanceof T.Line) {

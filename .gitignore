@@ -4,3 +4,9 @@ node_modules/
 /ChatGPT*.png
 test-failure.jpg
 /Christmas-Crystal-Globe.html
+
+/IMG_*
+/Clipboard*
+/private/
+/JoJo*.html
+/blender/*.blend[0-9]*

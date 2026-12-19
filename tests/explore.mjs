@@ -8,7 +8,7 @@ const safari = process.env.ENGINE === 'webkit'
 const browser = safari
   ? await webkit.launch()
   : await chromium.launch({ args: ['--enable-gpu', '--use-angle=metal', '--enable-unsafe-swiftshader'] })
-const names = ['圣诞小屋', '圣诞树', '星光树', '雪人', '拆礼物']
+const names = ['打开木门', '圣诞树', '星光树', '雪人', '拆礼物']
 async function exercise(phone) {
   const p = await browser.newPage({
     viewport: phone ? { width: 390, height: 844 } : { width: 1320, height: 800 },
@@ -79,6 +79,31 @@ async function exercise(phone) {
       await tap(x, y)
       await check(names[i])
       console.log(phone ? 'phone' : 'desktop', names[i])
+      if (i === 0) {
+        await tap(...(phone ? [177, 466] : [638, 480]))
+        await check('小屋全景')
+        const sights = phone
+          ? [
+              [199, 434, '壁炉'],
+              [38, 420, '窗外的雪'],
+              [353, 449, '纪念相框'],
+            ]
+          : [
+              [667, 459, '壁炉'],
+              [122, 369, '窗外的雪'],
+              [1167, 479, '纪念相框'],
+            ]
+        for (const [sx, sy, label] of sights) {
+          await tap(sx, sy)
+          await check(label)
+          console.log('cabin', label)
+          if (label === '纪念相框') assert.ok(await p.locator('#anniversary').isVisible())
+          await p.click('#reset')
+          await check('小屋全景')
+        }
+        await p.click('#exit')
+        await check(names[0])
+      }
       if (i === 4) {
         await p.click('#view')
         await p.waitForSelector('dialog[open]')

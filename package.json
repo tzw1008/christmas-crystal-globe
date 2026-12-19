@@ -10,7 +10,8 @@
     "test": "node tests/explore.mjs",
     "format": "prettier --write src scripts tests index.html",
     "offline": "npm run build && node scripts/offline.mjs",
-    "pages": "npm run build && node scripts/pages.mjs"
+    "pages": "npm run build && node scripts/pages.mjs",
+    "family": "npm run build && node scripts/offline.mjs --family"
   },
   "dependencies": {
     "@fontsource/great-vibes": "^5.2.0",

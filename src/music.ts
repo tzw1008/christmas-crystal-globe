@@ -1,20 +1,21 @@
-// A 16-bar original music-box waltz. The transport follows the audio clock.
+// We Wish You a Merry Christmas. Traditional tune in C, newly arranged for
+// comb tines and quiet broken chords. Each bar has six eighth-note slots.
 const bars = [
-  [48, 55, 64, 79, 76, 74, 72, 76, 0],
-  [43, 55, 62, 71, 74, 79, 83, 0, 81],
-  [45, 52, 60, 81, 76, 72, 69, 72, 76],
-  [40, 52, 59, 79, 0, 76, 74, 71, 0],
-  [41, 48, 57, 72, 77, 81, 84, 81, 77],
-  [48, 55, 64, 79, 76, 72, 67, 0, 72],
-  [38, 50, 57, 74, 77, 81, 79, 77, 74],
-  [43, 50, 59, 71, 0, 74, 79, 0, 0],
-  [48, 55, 64, 84, 83, 79, 76, 79, 0],
-  [47, 55, 62, 83, 81, 79, 74, 76, 79],
-  [45, 52, 60, 81, 84, 88, 86, 84, 81],
-  [40, 52, 59, 79, 0, 76, 71, 74, 0],
-  [41, 48, 57, 77, 81, 84, 81, 0, 77],
-  [48, 55, 64, 76, 79, 84, 79, 76, 0],
-  [43, 50, 59, 74, 76, 77, 79, 74, 71],
+  [48, 55, 64, 72, 0, 72, 74, 72, 71],
+  [41, 53, 60, 69, 0, 69, 0, 69, 0],
+  [50, 57, 65, 74, 0, 74, 76, 74, 72],
+  [43, 55, 62, 71, 0, 67, 0, 67, 0],
+  [48, 55, 64, 76, 0, 76, 77, 76, 74],
+  [45, 52, 60, 72, 0, 69, 0, 67, 67],
+  [43, 50, 59, 69, 0, 74, 0, 71, 0],
+  [48, 55, 64, 72, 0, 0, 0, 67, 0],
+  [48, 55, 64, 72, 0, 72, 0, 72, 0],
+  [43, 55, 62, 71, 0, 0, 0, 71, 0],
+  [45, 52, 60, 72, 0, 71, 0, 69, 0],
+  [40, 52, 59, 67, 0, 0, 0, 74, 0],
+  [48, 55, 64, 76, 0, 74, 0, 72, 0],
+  [41, 53, 60, 67, 0, 0, 0, 67, 67],
+  [43, 50, 59, 69, 0, 74, 0, 71, 0],
   [48, 55, 64, 72, 0, 0, 0, 67, 0],
 ]
 export class MusicBox {
@@ -23,6 +24,55 @@ export class MusicBox {
   private next = 0
   private beat = 0
   private timer = 0
+  private wind?: GainNode
+  private fire?: GainNode
+  private cabin = false
+  private ambience(a: AudioContext) {
+    const make = (flame: boolean) => {
+      const noise = a.createBuffer(1, a.sampleRate * 7, a.sampleRate)
+      const samples = noise.getChannelData(0)
+      let pop = 0
+      for (let i = 0; i < samples.length; i++) {
+        if (Math.random() < 0.000087) pop = Math.random() * 0.97
+        pop *= 0.995
+        samples[i] =
+          (Math.random() * 2 - 1) *
+          (flame ? 0.036 + pop : 0.54 + 0.21 * Math.sin((2 * Math.PI * i) / samples.length))
+      }
+      const src = a.createBufferSource(),
+        filter = a.createBiquadFilter(),
+        level = a.createGain()
+      src.buffer = noise
+      src.loop = true
+      filter.type = 'lowpass'
+      filter.frequency.value = flame ? 1480 : 330
+      level.gain.value = 0
+      src.connect(filter).connect(level).connect(this.gain)
+      src.start()
+      return level
+    }
+    this.wind = make(false)
+    this.fire = make(true)
+  }
+  environment(where: 'desk' | 'snow' | 'home') {
+    if (!this.ctx) return
+    const a = this.ctx
+    this.wind?.gain.setTargetAtTime(where === 'snow' ? 0.081 : 0, a.currentTime, 0.51)
+    this.fire?.gain.setTargetAtTime(where === 'home' ? 0.18 : 0, a.currentTime, 0.53)
+    if (where === 'home' && !this.cabin && this.enabled) {
+      const hinge = a.createOscillator(),
+        g = a.createGain()
+      hinge.frequency.setValueAtTime(196, a.currentTime)
+      hinge.frequency.exponentialRampToValueAtTime(96, a.currentTime + 0.37)
+      g.gain.setValueAtTime(0.001, a.currentTime)
+      g.gain.linearRampToValueAtTime(0.027, a.currentTime + 0.075)
+      g.gain.exponentialRampToValueAtTime(0.00001, a.currentTime + 0.426)
+      hinge.connect(g).connect(this.gain)
+      hinge.start()
+      hinge.stop(a.currentTime + 0.45)
+    }
+    this.cabin = where === 'home'
+  }
   enabled = false
   volume = 0.43
   private note(n: number, start: number, strength: number, duration: number) {
@@ -54,7 +104,7 @@ export class MusicBox {
       if (i % 2 === 0) this.note(b[i / 2] + 12, this.next, 0.039, i ? 1.7 : 3.35)
       if (n) this.note(n, this.next + 0.023, i % 2 ? 0.056 : 0.084, 2.45)
       this.beat++
-      this.next += i % 2 ? 0.331 : 0.351
+      this.next += i % 2 ? 0.277 : 0.297
     }
   }
   set(state: boolean) {
@@ -63,6 +113,9 @@ export class MusicBox {
       const a = (this.ctx = new AudioContext())
       this.gain = a.createGain()
       this.gain.gain.value = 0
+      this.ambience(a)
+      this.note(67, a.currentTime + 0.042, 0.087, 2.1)
+      this.next = a.currentTime + 0.616
       const delay = a.createDelay(),
         echo = a.createGain()
       delay.delayTime.value = 0.287

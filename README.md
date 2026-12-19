@@ -1,57 +1,62 @@
-# Christmas Crystal Globe · 圣诞雪国水晶球
+# JoJo’s Winter · Christmas 2026
 
-**For JoJo · 2026**
+**Our First Christmas as Three** · [走进水晶球](https://tzw1008.github.io/christmas-crystal-globe/)
 
-轻触玻璃，跟着八音盒的声音走进雪国。窗里亮着灯，脚印从门前一直延伸到雪地。树下有一份等你拆开的礼物。
+轻触玻璃，跟着八音盒的声音走进雪国。雪地上有两行脚印，树下有一份等你拆开的礼物。推开小屋的木门，窗外还在下雪。
 
-![烛光桌面上的水晶球](preview/globe.jpg)
+![水晶球](preview/globe.jpg)
 
-## 在雪国里
+## 怎么玩
 
-- **进入**　点击球体或下方文字。镜头会穿过球面，停在小屋和圣诞树之间的雪地前。
-- **观察**　按住鼠标或单指拖动，滚轮或双指捏合调整远近。球外可横向环绕，球内还可调整俯仰。
-- **走近**　点小屋、圣诞树、星光树、雪人或礼物盒。也可以用底部箭头或键盘左右键依次游览。星光树会散开再聚拢。
-- **拆礼物**　走近礼物后，再点盒子或「拆礼物」。按 × 或 Esc 合上信。
-- **返回**　「全景」回到雪地中央，「复位」恢复全景的默认角度。「球外」回到桌前。Esc 逐层返回。
-- **声音**　首次入球时开始播放。右上角音符可提前开启或静音，滑杆控制音乐和提示音。隐藏页面时暂停，回来后继续。
+- **球外**　轻触水晶球进入。右上角控制音乐、音量和全屏。首次进入才自动开启音乐，手动静音会保留。
+- **雪地**　点小屋、圣诞树、星光树、雪人或礼物盒走近。再点木门进入小屋，再点礼物拆信。星光树会散开再聚拢。
+- **小屋**　点壁炉、落地窗、圣诞树，或找找台灯旁的红帽小星星。点金框走近，点「返回」恢复原来的视角。公开版相框内显示节日题字。
+- **观察**　单指或鼠标拖动，双指捏合或滚轮缩放。底部箭头和方向键可以切换景物。用「全景」「出门」「球外」或 Esc 逐层返回。
 
-![雪人、小屋、圣诞树和右侧的星光树](preview/village.jpg)
+![雪国全景](preview/village.jpg)
 
-## 本地运行
+![木屋室内与无照片版相框](preview/lodge.jpg)
 
-使用 Node.js 22.12+ 或 24 和 npm。在项目目录执行下面的命令，按终端输出的地址打开网页。
+## 开发及构建
+
+用 Node.js 22.12+ 或 24 和 npm。浏览器需要 WebGL 2 和 DecompressionStream。三维资产、字体及图像均由本站提供。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-| 命令 | 结果 |
+| 命令 | 作用 |
 | --- | --- |
-| `npm run build` | 执行 TypeScript 检查，在 `dist/` 生成静态站点 |
-| `npm run preview` | 从本机 HTTP 服务查看已构建的站点 |
-| `npm run offline` | 构建单文件 `Christmas-Crystal-Globe.html`，可在电脑浏览器直接打开 |
-| `npm run pages` | 重新构建并同步到 GitHub Pages 的 `docs/` 目录 |
+| `npm run build` | TypeScript 检查和 Vite 生产构建，输出到 dist |
+| `npm run preview` | 本机 HTTP 预览 |
+| `npm run pages` | 同步已构建的无照片版本到 docs，部署源为 main 分支 /docs |
+| `npm run offline` | 生成可直接打开的公开版 JoJos-Winter.html |
+| `npm run family` | 只在本地生成带照片的 private/JoJos-Winter.html |
 
-GitHub Pages 的部署源为 `main` 分支的 `/docs`。修改源码后运行 `npm run pages`，将源文件和更新后的 `docs/` 一起提交。页面通过相对路径加载资源，适用于仓库子路径。直接打开源码目录的 `index.html` 无法执行 TypeScript。
+### 私密版本
 
-## 实现
+本地将经授权使用的横向 3:2 JPEG 放在 `private/family.jpg`，执行 `npm run family`。构建脚本只在生成私密单文件时把原图嵌入网页。运行时会等比缩小上传至显卡的纹理，保留完整构图。**私密单文件包含可提取的原图，没有加密。请勿将它、照片或带照片的截图放入 public、docs、Git 或公开托管。** 普通开发服务器、预览和 Pages 使用题字，不会查找本地照片。
 
-作品由 TypeScript、Vite、Three.js 和 Web Audio 构成。一个渲染循环驱动场景和相机，界面使用原生 HTML 控件。首次下载后不需要第三方 CDN、音乐服务或访问密钥。
+### Blender 资产
 
-| 文件 | 职责 |
-| --- | --- |
-| `src/main.ts` | 相机状态、过渡、射线拾取、触控、分辨率调整和资源释放 |
-| `src/lens.ts`、`src/base.ts` | 球面投影、折射近似、Fresnel 边缘反射、色散、Bloom、景深、金色铭牌和缎带 |
-| `src/craft.ts`、`src/chalet.ts` | 材质、实例合批、木屋、暖窗、屋檐积雪、松枝、烟囱 |
-| `src/pines.ts`、`src/village.ts`、`src/pond.ts` | 程序化松枝、灯串、雪人、礼物、地形、栅栏和冰面反射 |
-| `src/magic.ts` | 雪花、闪烁与粒子树。沿用旧作 christmas-tree 的螺旋半径、随机偏移和转角逻辑，改由顶点着色器计算 |
-| `src/music.ts` | 原创 16 小节三拍子八音盒，用音频时钟调度泛音、延迟与互动和弦 |
-| `index.html`、`src/style.css` | 署名、祝福信、触控及键盘可用的界面 |
+仓库已包含压缩模型，正常浏览与构建不依赖 Blender。使用 Blender 5.2.6 LTS 后台运行，可按模块重建。命令会重新生成对应的可编辑源文件和 GLB。
 
-球外和球内共用同一批三维模型。相机从距球心 28 个场景单位处出发，穿越半径为 7 的球面。玻璃通过实时着色器模拟，转动时主体有真实视差。桌面和远山分别使用为本作生成的两张环境图。雪地、树木、小屋、礼物等均在运行时建模。主场景使用 PBR 材质、环境反射与阴影，玻璃使用屏幕空间折射近似，未做光线追踪。
+```sh
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python blender/build.py -- lodge
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python blender/build.py -- village
+npm run pages
+```
 
-## 测试
+- `blender/lodge.blend` 包含室内木结构、逐块石砌壁炉、家具、装饰、独立相框和 Cycles 预览机位。布料和石材缝隙的环境遮蔽烘焙到顶点颜色。
+- `blender/village.blend` 包含金属雕花与串珠、木屋外墙、梁柱及雪岩。两份工程都不读取照片。GLB 中间件和室内预览保存在本地 private 下，网页只加载 public 内的两份压缩模型。
+- `src/lodge.ts` 负责材质纹理、火焰、灯光、相框、室内树和窗外积雪。`src/chalet.ts`、`pines.ts`、`pond.ts`、`village.ts` 与 `base.ts` 提供室外程序化几何、门轴、冰面反射、铭牌和缎带。
+- `src/lens.ts` 合成球面投影、屏幕空间折射、Fresnel 反射、色散、辉光和景深。球内外共用室外模型，镜头穿越半径为 7 的球面。室内采用另一套尺度，通过开门、推镜和暖光过渡衔接。
+- `src/main.ts` 处理状态、相机、安全范围、射线拾取及画质降级。`src/magic.ts` 将前作 christmas-tree 的螺旋半径和粒子偏移移到 GPU。
+- `src/music.ts` 以 Web Audio 合成传统曲调 We Wish You a Merry Christmas 的八音盒改编、风声、炉火、开门声和轻铃。未使用商业录音。两张环境图为本作生成的烛光桌面和远山。依赖许可见 [NOTICE.txt](public/NOTICE.txt)。
+
+## 回归检查
 
 ```sh
 npm run build
@@ -60,11 +65,4 @@ npm test
 ENGINE=webkit npm test
 ```
 
-回归用例在桌面及 390 × 844 触屏模拟窗口直接点击五个物体，检查开信、回到全景、重复进出、快捷键和音频信号，并捕获控制台错误。Chromium 还会发送双指手势。测试默认使用减少动态效果模式以缩短过渡。通过 `SITE_URL` 可指定已发布的页面。
-
-## 适用范围
-
-- 需要支持 WebGL 2 的现代浏览器。相机在限定范围内环绕，不能走进屋内。雪山和烛光桌面为远景，不能点选。
-- 手机降低阴影分辨率及粒子数量，冰面使用环境反射。桌面在支持浮点渲染时使用动态平面反射。持续低于目标帧率时进一步降低像素密度。
-- 支持系统的「减少动态效果」。声音需要用户手势。手机文件预览器可能禁用脚本，建议通过网页打开。
-- Three.js 与 Great Vibes 字体许可见 [NOTICE.txt](public/NOTICE.txt)。没有使用游戏中的角色、模型、画面或音轨。
+测试涵盖桌面和 390 × 844 触屏模拟窗口，直接点选五个室外目标、门、壁炉、窗户、相框，检查折返、键盘及音频信号。Chromium 另测双指手势。设置 SITE_URL 可复测实际部署。手机端减少雪花与阴影开销，冰池采用环境反射。相机有范围限制，全屏仅在浏览器支持时可用。模拟结果不能代替手机实机验收。

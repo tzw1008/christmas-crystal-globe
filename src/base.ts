@@ -61,14 +61,15 @@ function engraved() {
     c.shadowColor = '#ffc064'
     c.shadowBlur = 10
     c.font = '79px "Great Vibes",cursive'
-    c.fillText('Merry Christmas', 0, 11, 419)
+    c.fillText('JoJo’s Winter', 0, 11, 419)
     c.font = '24px Georgia,serif'
-    c.fillText('F O R   J O J O     ·     2 0 2 6', 0, 61)
+    c.fillText('C H R I S T M A S   ·   2 0 2 6', 0, 61)
   })
 }
 export function stand() {
   const scene = new T.Scene(),
     g = group(scene)
+  g.name = 'Body'
   const brass = surface('#d89645', 0.69, 0.3),
     wine = surface('#750b16', 0.243, 0.36),
     ebony = surface('#381a11', 0.24, 0.36)

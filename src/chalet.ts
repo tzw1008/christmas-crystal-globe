@@ -148,10 +148,14 @@ export function chalet(world: T.Scene) {
     }
   // Recessed entry, pitched porch and timber braces
   box(g, oak, 0, 1, 1.287, 1.08, 1.9, 0.22, true)
-  for (let i = 0; i < 9; i++) box(g, timber, (i - 4) * 0.094, 1, 1.413, 0.091, 1.54, 0.08, true)
-  for (const y of [0.56, 1.37]) box(g, dark, -0.29, y, 1.46, 0.27, 0.042, 0.03)
-  ball(g, gold, 0.285, 0.898, 1.5, 0.064)
-  wreath(g, 0, 1.265, 1.485, 0.226)
+  const hinge = new T.Group()
+  hinge.position.set(-0.423, 0, 1.413)
+  const door = group(hinge, 0.423, 0, -1.413)
+  box(g, light, 0, 1, 1.398, 0.822, 1.515, 0.006)
+  for (let i = 0; i < 9; i++) box(door, timber, (i - 4) * 0.094, 1, 1.413, 0.091, 1.54, 0.08, true)
+  for (const y of [0.56, 1.37]) box(door, dark, -0.29, y, 1.46, 0.27, 0.042, 0.03)
+  ball(door, gold, 0.285, 0.898, 1.5, 0.064)
+  wreath(door, 0, 1.265, 1.485, 0.226)
   for (let i = 0; i < 3; i++) {
     box(g, stone, 0, 0.047 + i * 0.107, 1.745 - i * 0.107, 1.59 - i * 0.12, 0.135, 0.92 - i * 0.17, true)
     box(g, snow, 0, 0.116 + i * 0.107, 2.13 - i * 0.19, 1.59 - i * 0.12, 0.043, 0.158, true)
@@ -193,9 +197,12 @@ export function chalet(world: T.Scene) {
     a.rotation.x = PI / 2
   }
   batch(g)
+  batch(hinge)
+  g.add(hinge)
   const mist = Array.from({ length: 18 }, () => glow(chimney, 0, 0, 0, 0.5, 0.15, '#aab9db'))
   return {
     g,
+    hinge,
     tick: (t: number) =>
       mist.forEach((s, i) => {
         const u = (t * 0.187 + i / mist.length) % 1

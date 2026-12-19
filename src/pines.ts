@@ -19,7 +19,7 @@ import {
 } from './craft'
 
 // Each whorl has asymmetric boughs, a draped snow surface and a fringe of needles.
-function fir(festive: boolean, near: boolean) {
+function fir(festive: boolean, near: boolean, indoor = false) {
   const verts: number[] = [],
     colors: number[] = [],
     idx: number[] = []
@@ -55,7 +55,7 @@ function fir(festive: boolean, near: boolean) {
       const steps = near ? 7 : 4,
         seg = near ? 8 : 5
       for (let s = 0; s < 2; s++) {
-        if (s && rand() < (festive ? 0.44 : 0.18)) continue
+        if (s && (indoor || rand() < (festive ? 0.44 : 0.18))) continue
         const base = verts.length / 3,
           k = between(0.78, 1.03)
         for (let i = 0; i <= steps; i++) {
@@ -133,10 +133,10 @@ export function woods(world: T.Scene) {
     tree(x, z, h, true)
   batch(forest)
 }
-export function christmasTree(world: T.Scene) {
+export function christmasTree(world: T.Scene, indoor = false) {
   const g = group(world, 1.48, 0, 0.18),
     h = 4.88
-  mesh(g, fir(true, true), needles).scale.setScalar(h)
+  mesh(g, fir(true, true, indoor), needles).scale.setScalar(h)
   cyl(g, timber, 0, h * 0.45, 0, 0.14, h * 0.9, 0.16)
   const bulbs = [lit('#ffbb59', 5), lit('#ffe2a0', 5), lit('#ff4216', 3), lit('#ffe4ac', 7)]
   const curve: T.Vector3[] = []
