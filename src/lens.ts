@@ -11,7 +11,7 @@ void main(){
  float u=.506+atan(d.x,-d.z)*.318;
  float v=.263+asin(d.y)*mix(.795,1.66,outside)+outside*.32;
  vec3 c=texture2D(alps,vec2(u,v)).rgb;
- gl_FragColor=vec4(c*vec3(.51,.44,.46)+vec3(.003,.006,.012),1.);
+ gl_FragColor=vec4(c*vec3(.425,.403,.416)+vec3(.003,.006,.012),1.);
 }`
 const blur = `
 varying vec2 v;
@@ -63,13 +63,16 @@ vec3 village(vec2 uv,vec2 disp){
   for(int i=0;i<8;i++)rays+=texture2D(world,uv+(uv-.5)*float(i)*flash*.018).rgb;
   c=mix(c,rays*.125,flash*smoothstep(.04,.52,length(uv-.5)));
  }
- return c+texture2D(bloom,uv).rgb*.326;
+ return c+texture2D(bloom,uv).rgb*.357;
 }
-float streak(vec2 p,float angle,float len,float width){
- float a=atan(p.y,p.x)-angle;
- float t=a/len;
- float r=length(p)-.872+.038*t*t;
- return exp(-pow(abs(t),4.)-pow(abs(r/width),2.));
+// The reflected window has a bowed outer edge and a softer, tapered return.
+float pane(vec2 p,float angle,float extent,float width,float center) {
+ vec2 axis=vec2(cos(angle),sin(angle));
+ float t=dot(p,vec2(-axis.y,axis.x))/extent;
+ float x=dot(axis,p)-center+.47*extent*extent*t*t;
+ float halfWidth=width*max(0.,1.-t*t);
+ float edge=max(abs(t)-1.,abs(x)-halfWidth);
+ return (1.-smoothstep(-.014,.017,edge))*smoothstep(.0,.2,1.-abs(t));
 }
 void main(){
  vec2 loc=v-vec2(0.,.044*outer*(1.-smoothstep(.38,.5,radius)));
@@ -100,13 +103,21 @@ void main(){
   vec3 refl=reflect(vec3(0.,0.,-1.),normal);
   vec2 offset=vec2(.035*sin(time*.232),0.);
   vec3 env=texture2D(room,.5+refl.xy*.46+offset).rgb;
-  float rim=exp(-abs(1.-r)*85.)+.45*exp(-abs(.974-r)*185.);
-  vec2 k=p+offset*.24;
-  vec3 highlights=vec3(.45,.72,1.)*(streak(k,2.32,.32,.033)*2.1+streak(k,2.32,.58,.14)*.224+streak(k,1.56,.46,.014)*.54);
-  highlights+=vec3(1.,.71,.46)*(streak(k,.61,.244,.026)*2.45+streak(k,.61,.36,.129)*.32+streak(k,-.03,.12,.019)*1.28);
-  highlights+=vec3(.45,.62,1.)*streak(k,-2.93,.26,.024)*.92;
-  c=mix(c,env*1.45+vec3(.08,.13,.22),fresnel*.82*outer);
-  c+=outer*(highlights+rim*(mix(vec3(1.,.58,.3),vec3(.41,.644,1.),sat(p.y+.46))+.51*env)+env*.056);
+  float rim=.78*exp(-abs(.995-r)*184.)+.23*exp(-abs(.971-r)*240.);
+  vec2 k=p+offset*.29;
+  vec3 silver=vec3(.47,.71,1.), amber=vec3(1.,.67,.4);
+  float left=pane(k,2.31,.409,.048,.91);
+  float right=pane(k,.715,.302,.035,.901);
+  vec3 highlights=silver*(left*(.71+.81*k.y)*(.76+.33*sin(12.*k.x))+.21*pane(k,2.32,.396,.008,.97)
+       +.85*pane(k,1.63,.438,.009,.968));
+  highlights+=amber*(right*1.32+.28*pane(k,.681,.28,.006,.944));
+  highlights+=silver*(.145*exp(-23.*dot(k-vec2(-.62,.59),k-vec2(-.62,.59)))+
+                     .34*pane(k,-2.94,.228,.009,.947));
+  highlights+=amber*.168*exp(-26.*dot(k-vec2(.707,.565),k-vec2(.707,.565)));
+  // A second, very faint reflection from the inner glass surface.
+  highlights+=vec3(.54,.63,.88)*(.064*pane(k,2.27,.32,.012,.806)+.076*pane(k,.69,.23,.009,.812));
+  c=mix(c,env*1.24+vec3(.043,.078,.148),fresnel*.86*outer);
+  c+=outer*(highlights+rim*(mix(amber,silver,sat(p.y+.48))+.79*env)+env*(.027+.32*r2*r2));
   vec4 b=texture2D(base,loc);
   c=mix(desk,c,1.-smoothstep(.997,1.004,r));
   c=mix(c,b.rgb,b.a);

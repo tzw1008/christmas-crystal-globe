@@ -16,7 +16,113 @@ import {
   glow,
   rope,
   batch,
+  paint,
+  snow,
 } from './craft'
+
+import { load } from './models'
+
+let prototype: T.Group | undefined
+let forestModel: T.Group
+// One anti-aliased cutout is shared by all the crossed twig sprays. Its
+// generated needles keep the silhouette airy even when viewed from the side.
+export async function prepareSpruce(small: boolean) {
+  const model = await load('spruce.glb.gz')
+  const tips = paint(256, 512, (c) => {
+    let seed = 1225
+    function jitter() {
+      seed = Math.imul(48271, seed) >>> 0
+      return seed / 4294967296
+    }
+    function blade(x: number, y: number, X: number, Y: number, w: number, hue: string) {
+      c.fillStyle = hue
+      c.beginPath()
+      c.moveTo(x - w, y)
+      c.lineTo(x + w, y)
+      c.quadraticCurveTo(0.5 * (x + X) + w, 0.5 * (y + Y), X, Y)
+      c.quadraticCurveTo(0.5 * (x + X) - w, 0.5 * (y + Y) + w, x - w, y)
+      c.fill()
+    }
+    function twig(x: number, y: number, X: number, Y: number, k: number) {
+      blade(x, y, X, Y, k * 8, '#624d26')
+      for (let i = 0; i < 70; i++) {
+        const f = i / 71
+        const a = x + (X - x) * f,
+          b = y + (Y - y) * f
+        const l = (0.62 + 0.44 * jitter()) * k * (1.13 - 0.49 * f)
+        const side = (i % 2 ? 1 : -1) * l
+        const g = 21 + Math.floor(21 * jitter() + f * 8)
+        blade(
+          a,
+          b,
+          a + (X - x) * 0.184 + side * (12 + 27 * jitter()),
+          b - (22 + 42 * jitter()) * l,
+          3.3 * k,
+          'hsl(' + (115 + jitter() * 45) + ' 43% ' + g + '%)',
+        )
+      }
+    }
+    for (let j = 0; j < 12; j++) {
+      const y = 501 - j * 31
+      for (const s of [-1, 1]) twig(128, y, 128 + s * (83 - j * 3), y - 81 - 45 * jitter(), 0.91)
+    }
+    twig(128, 512, 128, 36, 1.15)
+  })
+  tips.anisotropy = 2
+  const green = new T.MeshStandardMaterial({
+    map: tips,
+    side: T.DoubleSide,
+    alphaTest: 0.31,
+    roughness: 0.87,
+  })
+  const snowLod = new Map<string, T.BufferGeometry>()
+  for (const o of [...model.children])
+    if (o instanceof T.Mesh) {
+      if (o.name.startsWith('Distant')) {
+        snowLod.set(o.name.slice(7), o.geometry)
+        o.removeFromParent()
+        continue
+      }
+      o.material = o.material.name === 'Spruce' ? green : snow
+      o.castShadow = o.receiveShadow = true
+    }
+  prototype = model
+  forestModel = model.clone()
+  const lower = new Map<T.BufferGeometry, T.BufferGeometry>()
+  const firMaterial = green.clone()
+  firMaterial.color.set('#82a7ae')
+  const powder = snow.clone()
+  powder.color.set('#c3d8ee')
+  for (const branch of forestModel.children)
+    if (branch instanceof T.Mesh) {
+      const original = branch.geometry as T.BufferGeometry
+      const isSpray = branch.material === green
+      branch.material = isSpray ? firMaterial : powder
+      let geo = lower.get(original)
+      if (!geo) {
+        geo = isSpray ? original.clone() : (snowLod.get(branch.name.replace(/[0-9]+$/, '')) ?? original)
+        // Thin the needle sprays and use seven-sided caps at forest scale.
+        if (isSpray && original.index) {
+          const tris = Array.from(original.index.array)
+          geo.setIndex(tris.filter((_, i) => Math.floor(i / 12) % (small ? 3 : 2) === 0))
+        }
+        lower.set(original, geo)
+      }
+      branch.geometry = geo
+    }
+}
+
+function plant(parent: T.Group, indoor = false, forest = false) {
+  if (!prototype) return
+  const crown = group(parent)
+  if (forest) crown.scale.set(0.204, 0.216, 0.204)
+  for (const o of (forest ? forestModel : prototype).children) {
+    if (!(o instanceof T.Mesh)) continue
+    if (o.material === snow && indoor) continue
+
+    crown.add(o.clone())
+  }
+}
 
 // Each whorl has asymmetric boughs, a draped snow surface and a fringe of needles.
 function fir(festive: boolean, near: boolean, indoor = false) {
@@ -28,8 +134,8 @@ function fir(festive: boolean, near: boolean, indoor = false) {
     colors.push(c.r, c.g, c.b)
     return verts.length / 3 - 1
   }
-  const green = new T.Color(festive ? '#16523a' : '#163740'),
-    white = new T.Color('#eef6ff')
+  const green = new T.Color(festive ? '#16523a' : '#557489'),
+    white = new T.Color(near ? '#eef6ff' : '#c5d9ef')
   const tiers = festive ? 10 : near ? 11 : 8
   for (let l = 0; l < tiers; l++) {
     const f = l / tiers,
@@ -102,13 +208,14 @@ const needles = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleS
 export function woods(world: T.Scene) {
   const forest = group(world)
   const far = fir(false, false),
-    near = fir(false, true)
+    near = prototype ? far : fir(false, true)
   function tree(x: number, z: number, h: number, detail: boolean) {
     const g = group(forest, x, -0.15, z)
     g.rotation.y = rand() * tau
     g.scale.set(h * between(0.64, 0.89), h, h * 0.75)
-    mesh(g, detail ? near : far, needles)
-    cyl(g, timber, 0, 0.445, 0, 0.027, 0.89, 0.22, 7)
+    if (detail && prototype) plant(g, false, true)
+    else mesh(g, detail ? near : far, needles)
+    cyl(g, timber, 0, 0.494, 0, 0.031, 0.988, 0.127, 7)
   }
   for (let i = 0; i < 57; i++) {
     const a = between(-1.9, 1.9),
@@ -136,30 +243,31 @@ export function woods(world: T.Scene) {
 export function christmasTree(world: T.Scene, indoor = false) {
   const g = group(world, 1.48, 0, 0.18),
     h = 4.88
-  mesh(g, fir(true, true, indoor), needles).scale.setScalar(h)
-  cyl(g, timber, 0, h * 0.45, 0, 0.14, h * 0.9, 0.16)
+  if (prototype) plant(g, indoor)
+  else mesh(g, fir(true, true, indoor), needles).scale.setScalar(h)
+  cyl(g, timber, 0, h * 0.491, 0, 0.14, h * 0.982, 0.16)
   const bulbs = [lit('#ffbb59', 5), lit('#ffe2a0', 5), lit('#ff4216', 3), lit('#ffe4ac', 7)]
   const curve: T.Vector3[] = []
   for (let i = 0; i <= 208; i++) {
     const u = i / 208,
       a = u * tau * 7.25,
-      r = 1.5 * (1 - u) + 0.063,
+      r = 1.5 * (1 - u) + 0.085 + 0.029 * Math.sin(3 * a),
       y = 0.52 + 4.13 * u - 0.09 * Math.sin(4 * a)
     const x = Math.sin(a) * r,
       z = Math.cos(a) * r
     curve.push(V(x, y, z))
     if (i % 5 === 0) {
-      ball(g, i % 10 ? gold : red, x, y - 0.055, z, between(0.065, 0.106))
+      ball(g, i % 10 ? gold : red, x, y - 0.055, z, between(0.08, 0.125))
       cyl(g, gold, x, y + 0.045, z, 0.034, 0.045)
     } else ball(g, bulbs[i % 4], x, y, z, between(0.021, 0.042))
-    if (i % 7 === 1) glow(g, x, y, z, 0.68, 0.46)
+    if (i % 7 === 1) glow(g, x, y, z, 0.66, 0.58)
   }
   rope(g, gold, curve, 0.009, 390)
   const wire: T.Vector3[] = []
   for (let i = 0; i < 274; i++) {
     const u = i / 273,
       a = u * tau * 9.5 + 1,
-      r = 1.37 * (1 - u) + 0.106 + 0.052 * Math.sin(a * 5)
+      r = 1.44 * (1 - u) + 0.115 + 0.052 * Math.sin(a * 5)
     const x = Math.sin(a) * r,
       z = Math.cos(a) * r,
       y = 0.643 + u * 3.88 + 0.091 * Math.cos(a * 2)
@@ -179,4 +287,24 @@ export function christmasTree(world: T.Scene, indoor = false) {
       )
     },
   }
+}
+
+// Link the same Nordmann sprays into the two wreaths and the mantel swag.
+export function garland(root: T.Group, radius: number, swag = false) {
+  const branch = prototype?.children.find((o) => o instanceof T.Mesh && o.material !== snow)
+  if (!(branch instanceof T.Mesh)) return
+  const n = swag ? 55 : 48
+  const g = group(root)
+  for (let i = 0; i < n; i++) {
+    const a = (i * tau) / n
+    const x = swag ? (i / (n - 1) - 0.5) * 3.26 : radius * Math.cos(a)
+    const y = swag ? -0.124 * Math.sin(3.7 * x) ** 2 : radius * Math.sin(a)
+    const o = branch.clone()
+    o.position.set(x, y, 0)
+    o.rotation.set(-0.12, Math.PI * 0.5, 0)
+    o.rotateOnWorldAxis(V(0, 0, 1), (swag ? 0 : a + Math.PI * 0.5) + 0.66 * Math.sin(2.4 * i))
+    o.scale.setScalar(radius * (0.51 + 0.091 * Math.cos(i * 3.1)))
+    g.add(o)
+  }
+  batch(g)
 }

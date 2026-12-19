@@ -38,6 +38,8 @@ npm run dev
 
 本地将经授权使用的横向 3:2 JPEG 放在 `private/family.jpg`，执行 `npm run family`。构建脚本只在生成私密单文件时把原图嵌入网页。运行时会等比缩小上传至显卡的纹理，保留完整构图。**私密单文件包含可提取的原图，没有加密。请勿将它、照片或带照片的截图放入 public、docs、Git 或公开托管。** 普通开发服务器、预览和 Pages 使用题字，不会查找本地照片。
 
+家庭版可选用本机的 `private/music.mp3` 或 `private/music.m4a`（只放一份）。运行 `npm run family` 会把录音嵌入同一个离线网页，打开时不需要联网。录音在首次点击后播放，进出小屋时连续循环，静音暂停，恢复时续播。缺少音频或浏览器无法解码时，使用内置八音盒。公开构建不读取这段录音。
+
 ### Blender 资产
 
 仓库已包含压缩模型，正常浏览与构建不依赖 Blender。使用 Blender 5.2.6 LTS 后台运行，可按模块重建。命令会重新生成对应的可编辑源文件和 GLB。
@@ -46,14 +48,17 @@ npm run dev
 BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python blender/build.py -- lodge
 "$BLENDER" --background --factory-startup --python-exit-code 1 --python blender/build.py -- village
+"$BLENDER" --background --factory-startup --python-exit-code 1 --python blender/spruce.py
 npm run pages
 ```
 
 - `blender/lodge.blend` 包含室内木结构、逐块石砌壁炉、家具、装饰、独立相框和 Cycles 预览机位。布料和石材缝隙的环境遮蔽烘焙到顶点颜色。
-- `blender/village.blend` 包含金属雕花与串珠、木屋外墙、梁柱及雪岩。两份工程都不读取照片。GLB 中间件和室内预览保存在本地 private 下，网页只加载 public 内的两份压缩模型。
+- `blender/village.blend` 包含绞线黄铜底座、百叶窗、门廊、屋檐垂冰、风吹积雪与连续湖岸。
+- `blender/spruce.blend` 中的树冠由 18 层链接枝条和三种雪冠组成。网页绘制针叶纹理，并用实例化方式重用松枝。室内树不盖雪，周边林木使用简化的雪冠和稀疏的枝叶。远景与加载失败时另有程序化树形。
+- 三份 Blender 工程都不读取照片与音乐。GLB 中间文件及室内预览留在本地 private 下，网页从 public 加载三份压缩模型。
 - `src/lodge.ts` 负责材质纹理、火焰、灯光、相框、室内树和窗外积雪。`src/chalet.ts`、`pines.ts`、`pond.ts`、`village.ts` 与 `base.ts` 提供室外程序化几何、门轴、冰面反射、铭牌和缎带。
 - `src/lens.ts` 合成球面投影、屏幕空间折射、Fresnel 反射、色散、辉光和景深。球内外共用室外模型，镜头穿越半径为 7 的球面。室内采用另一套尺度，通过开门、推镜和暖光过渡衔接。
-- `src/main.ts` 处理状态、相机、安全范围、射线拾取及画质降级。`src/magic.ts` 将前作 christmas-tree 的螺旋半径和粒子偏移移到 GPU。
+- `src/main.ts` 处理状态、相机、安全范围、射线拾取及画质降级。`src/magic.ts` 将前作 christmas-tree 的螺旋半径和粒子偏移计算移到 GPU。
 - `src/music.ts` 以 Web Audio 合成传统曲调 We Wish You a Merry Christmas 的八音盒改编、风声、炉火、开门声和轻铃。未使用商业录音。两张环境图为本作生成的烛光桌面和远山。依赖许可见 [NOTICE.txt](public/NOTICE.txt)。
 
 ## 回归检查

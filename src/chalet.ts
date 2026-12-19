@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { garland } from './pines'
 import {
   V,
   rand,
@@ -35,7 +36,22 @@ const glass = new T.MeshBasicMaterial({
     grad.addColorStop(1, '#ca5523')
     c.fillStyle = grad
     c.fillRect(0, 0, 128, 128)
-    c.fillStyle = '#ba552d'
+    // Small candlelit silhouettes behind the mullions.
+    c.fillStyle = '#a8512b'
+    for (const [x, y, h] of [
+      [29, 119, 26],
+      [92, 118, 18],
+      [102, 118, 28],
+    ]) {
+      c.fillRect(x - 4, y - h, 8, h)
+      c.fillStyle = '#fff2ab'
+      c.beginPath()
+      c.ellipse(x, y - h - 5, 2.5, 5, 0, 0, Math.PI * 2)
+      c.fill()
+      c.fillStyle = '#a8512b'
+    }
+    c.fillRect(0, 117, 128, 11)
+    c.fillStyle = '#a4412a'
     for (let i = 0; i < 2; i++) {
       c.beginPath()
       c.moveTo(i * 128, 0)
@@ -65,6 +81,7 @@ function windowPane(p: T.Group, x: number, y: number, z: number, w: number, h: n
 }
 function wreath(g: T.Group, x: number, y: number, z: number, r: number) {
   const a = group(g, x, y, z)
+  garland(group(a, 0, 0, r * 0.17), r)
   ring(a, pine, 0, 0, 0, r, r * 0.21)
   for (let i = 0; i < 32; i++) {
     const b = (i * tau) / 32,
@@ -93,7 +110,8 @@ function roof(g: T.Group, w: number, rise: number, depth: number, y: number, z: 
       box(a, timber, 0, -0.031, front, len + 0.55, 0.18, 0.135, true)
       for (let i = 0; i < 20; i++) {
         const x = (i / 19 - 0.5) * (len + 0.4)
-        ball(a, snow, x, 0.143, front, 0.122, between(0.065, 0.119), between(0.06, 0.129))
+        if (side < 0 || w < 0.6)
+          ball(a, snow, x, 0.143, front, 0.122, between(0.065, 0.119), between(0.06, 0.129))
         if (i % 2 === 0 && side > 0) {
           ball(a, light, x, -0.112, front + 0.082, 0.033)
           if (i % 4 === 0) glow(a, x, -0.114, front + 0.11, 0.54, 0.36)
@@ -207,8 +225,8 @@ export function chalet(world: T.Scene) {
       mist.forEach((s, i) => {
         const u = (t * 0.187 + i / mist.length) % 1
         s.position.set(-u * 0.85 + Math.sin(u * 10 + t) * u * 0.235, 0.87 + u * 2.8, -0.55 * u)
-        s.scale.setScalar(0.286 + u * 1.38)
-        s.material.opacity = 0.38 * (1 - u)
+        s.scale.setScalar(0.37 + u * 1.51)
+        s.material.opacity = 0.52 * (1 - u)
       }),
   }
 }

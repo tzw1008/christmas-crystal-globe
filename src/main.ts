@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { V, clamp, PI, mesh } from './craft'
-import { woods, christmasTree } from './pines'
+import { woods, christmasTree, prepareSpruce } from './pines'
 import { landscape, presents, snowman } from './village'
 import { chalet } from './chalet'
 import { magic } from './magic'
@@ -63,7 +63,9 @@ async function start() {
   moon.shadow.bias = -0.00034
   world.add(moon, new T.HemisphereLight('#8ca7f4', '#8679a8', 0.465))
   const fog = (world.fog = new T.FogExp2('#627eaa', 0.032))
+  const spruce = prepareSpruce(mobile).catch(() => console.warn('Using low-detail firs'))
   landscape(world)
+  await spruce
   woods(world)
   const pool = pond(world, !mobile && renderer.extensions.has('EXT_color_buffer_float'))
   const house = chalet(world),

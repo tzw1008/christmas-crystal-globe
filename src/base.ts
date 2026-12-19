@@ -46,10 +46,10 @@ function engraved() {
       }
     }
     const gradient = c.createLinearGradient(0, -115, 0, 115)
-    for (const [i, v] of ['#ab622c', '#ffe6a3', '#9b5822', '#663018', '#d69848'].entries())
+    for (const [i, v] of ['#a66936', '#815129', '#583524', '#482513', '#b97d3f'].entries())
       gradient.addColorStop(i / 4, v)
     for (const n of [0, 9, 16]) {
-      c.fillStyle = n === 9 ? '#6d3015' : gradient
+      c.fillStyle = n === 9 ? '#492213' : n === 0 ? '#da9e4d' : gradient
       c.beginPath()
       c.roundRect(-306 + n, -101 + n, 612 - 2 * n, 202 - 2 * n, 66 - n)
       c.fill()
@@ -60,7 +60,7 @@ function engraved() {
     c.textAlign = 'center'
     c.shadowColor = '#ffc064'
     c.shadowBlur = 10
-    c.font = '79px "Great Vibes",cursive'
+    c.font = '85px "Great Vibes",cursive'
     c.fillText('JoJo’s Winter', 0, 11, 419)
     c.font = '24px Georgia,serif'
     c.fillText('C H R I S T M A S   ·   2 0 2 6', 0, 61)
@@ -75,7 +75,7 @@ export function stand() {
     ebony = surface('#381a11', 0.24, 0.36)
   const wood = surface('#fff4df', 0.33, 0.396, engraved())
   wood.emissiveMap = wood.map
-  wood.emissive.setScalar(0.365)
+  wood.emissive.setScalar(0.25)
   mesh(g, new T.CylinderGeometry(6.195, 6.69, 1.88, 144, 1, true), wood, 0, -1.75, 0).rotation.y = PI
   for (const [y, r, h, m] of [
     [-0.23, 6.28, 0.434, wine],
@@ -98,7 +98,13 @@ export function stand() {
   const bow = group(g, 4.06, -0.55, 4.909)
   bow.rotation.y = 0.68
   bow.rotation.z = -0.17
-  const velvet = surface('#890519', 0.27, 0.47)
+  const velvet = new T.MeshPhysicalMaterial({
+    color: '#78091d',
+    roughness: 0.76,
+    sheen: 0.78,
+    sheenColor: '#db5d41',
+    sheenRoughness: 0.55,
+  })
   velvet.side = T.DoubleSide
   for (const s of [-1, 1]) {
     for (const loop of [true, false]) {

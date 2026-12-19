@@ -4,7 +4,7 @@ const data = (name, type) => 'data:' + type + ';base64,' + readFileSync('dist/' 
 const assets = readdirSync('dist/assets')
 const get = (ext) => file('assets/' + assets.find((f) => f.endsWith(ext)))
 let js = get('.js')
-for (const path of ['alps.jpg', 'december.jpg', 'lodge.glb.gz', 'village.glb.gz']) {
+for (const path of ['alps.jpg', 'december.jpg', 'spruce.glb.gz', 'lodge.glb.gz', 'village.glb.gz']) {
   if (!js.includes(path)) throw Error('Missing ' + path)
   js = js.replaceAll(path, data(path, path.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream'))
 }
@@ -24,9 +24,17 @@ if (html.includes('./assets/') || !html.includes('__PRIVATE_PORTRAIT__'))
 if (process.argv.includes('--family')) {
   mkdirSync('private', { recursive: true, mode: 0o700 })
   const photo = readFileSync('private/family.jpg')
-  writeFileSync(
-    'private/JoJos-Winter.html',
-    html.replace('__PRIVATE_PORTRAIT__', 'data:image/jpeg;base64,' + photo.toString('base64')),
-    { mode: 0o600 },
-  )
+  let family = html.replace('__PRIVATE_PORTRAIT__', 'data:image/jpeg;base64,' + photo.toString('base64'))
+  const tracks = readdirSync('private').filter((n) => /^music\.(mp3|m4a)$/i.test(n))
+  if (tracks.length > 1) throw Error('Keep just one soundtrack in private/')
+  if (tracks.length) {
+    const name = tracks[0]
+    const mime = name.toLowerCase().endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4'
+    const src = 'data:' + mime + ';base64,' + readFileSync('private/' + name).toString('base64')
+    family = family.replace(
+      '</body>',
+      '<audio id="family-track" preload="none" loop src="' + src + '"></audio></body>',
+    )
+  }
+  writeFileSync('private/JoJos-Winter.html', family, { mode: 0o600 })
 } else writeFileSync('JoJos-Winter.html', html)

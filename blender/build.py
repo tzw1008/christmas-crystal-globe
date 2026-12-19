@@ -5,7 +5,7 @@ import bpy, math as M, random, sys, gzip
 from mathutils import Matrix, Vector, Euler
 from pathlib import Path
 from collections import defaultdict
-from math import pi, sin, cos
+from math import pi, sin, cos, tau
 root=Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 (root/'private').mkdir(exist_ok=True)
@@ -99,9 +99,9 @@ def walls():
  for x in [-3.01,-2.1,2.1,3.01]:
   box('Walnut',(x,2.56,-4.419),(.79,1.13,.104),.014)
   box('Parchment',(x,2.56,-4.361),(.68,1.02,.04))
-  for j in range(3):
-   xx=x-.19+j*.18
-   limb('Pine',(xx,2.24,-4.32),(xx,2.8+.107*sin(j*2),-4.32),.11,.004)
+  for s in [-1,1]:
+   box('Brass',(x+s*.353,2.56,-4.329),(.014,1.041,.018),.003)
+   box('Brass',(x,2.56+s*.521,-4.329),(.727,.014,.018),.003)
 def hearth():
  global part
  part='Hearth'
@@ -116,7 +116,7 @@ def hearth():
    while x<x1-.04:
     d=min(R(.31,.714),x1-x)
     if x1-x-d<.241:d=x1-x
-    box('Slate'+str(random.randrange(6)),(x+d*.5,y,-3.84+R(-.026,.026)),(d-.012,.255,.308),.026,(0,0,R(-.015,.015)),.017)
+    box('Slate'+str(random.randrange(6)),(x+d*.5,y,-3.84+R(-.026,.026)),(d-.012,.255,.308),.031,(0,0,R(-.026,.026)),.026)
     x+=d
  for s in [-1,1]:
   box('Iron',(.72*s,.818,-3.57),(.111,1.31,.235),.015)
@@ -192,6 +192,79 @@ def furniture():
   for t in [-1,1]:egg('Gold',(.355*s,.248*t,.026),(.024,.024,.014),n=10)
  parent=I;part='Lodge'
 colors['Carpet']='b65534'
+def winter_evening():
+ global parent,part
+ part='Lodge'
+ # Reading lights with pleated silk shades and a turned fitting.
+ for s in [-1,1]:
+  for z in ([-2.055] if s<0 else [-2.055,.421]):
+   x=s*3.633
+   limb('Brass',(3.81*s,2.2,z),(x-s*.18,2.2,z),.035,.029,10)
+   x-=s*.18
+   spin('Brass',(x,2.16,z),[(-.1,0),(-.08,.047),(.04,.044),(.07,.066),(.096,.047),(.19,.029),(.197,.126)])
+   def pleat(a,t):
+    radius=.192-t*.088+.008*cos(a*17)
+    return x+sin(a)*radius,2.324+t*.29,z+cos(a)*radius
+   grid('Shade',pleat,68,4)
+   for y,r in [(2.324,.192),(2.611,.105)]:
+    spin('Brass',(x,y,z),[(0,r-.006),(.006,r+.008),(.015,r+.008),(.021,r-.007)],32)
+ # Soft throw on the sofa arm, a stitched hem and fringe.
+ parent=moved((3.099,0,-1.432),(0,-1.29,0))
+ path=[(.46,.616),(.686,.661),(.793,.722),(.863,.894),(.924,.958),
+       (1.05,.975),(1.143,.923),(1.176,.848),(1.188,.697),(1.184,.512),(1.192,.387),(1.203,.215)]
+ def knit(a,t):
+  u=a/tau
+  i=t*(len(path)-1)
+  j=min(len(path)-2,int(i))
+  x,y=[path[j][k]+(i-j)*(path[j+1][k]-path[j][k]) for k in (0,1)]
+  wrinkle=.018*sin(27*u+t*2)+.013*cos(53*u+t*4)+.009*sin(u*80+t)
+  return x+wrinkle*t,y+wrinkle+.028*sin(u*8)*t,.019+u*.593+.056*cos(t*4)
+ grid('Plaid',knit,58,len(path)-1,I,False)
+ for j in range(33):
+  x,y,z=knit(tau*j/33,1)
+  limb('White',(x,y,z),(x+.018,y-R(.052,.087),z+R(-.012,.012)),.008,.006,5)
+ parent=I
+ # Shelf with leather-bound books below the coffee table.
+ box('Walnut',(0,.151,.138),(1.79,.045,.874),.009)
+ for j in range(3):
+  parent=moved((-.274,.197+j*.059,.327),(0,.08+j*.08,0))
+  box('Parchment',(0,0,0),(.52,.042,.321),.004)
+  for s in [-1,1]:box('Ruby' if j%2 else 'Pine',(0,s*.025,0),(.536,.009,.343),.004)
+  box('Ruby' if j%2 else 'Pine',(0,0,.167),(.535,.053,.014),.006)
+  for x in [-.201,.201]:box('Gold',(x,0,.174),(.008,.044,.004))
+ parent=I
+ # Two mugs with gilt rims, cocoa and tiny marshmallows.
+ for s in [-1,1]:
+  x=.759*s;z=.165+s*.102
+  spin('White',(x,.619,z),[(0,0),(.005,.086),(.019,.091),(.165,.108),(.172,.109),(.178,.104),(.172,.098),(.154,.096),(.151,0)],28)
+  cyl('Bark',(x,.775,z),.097,.007,28)
+  for y,r in [(.659,.097),(.789,.11)]:cyl('Brass',(x,y,z),r,.006,28)
+  for i in range(11):
+   def handle(j):
+    a=pi*j/11
+    return x+s*(.089+.081*sin(a)),.711+.057*cos(a),z
+   limb('White',handle(i),handle(i+1),.014,.014,8)
+  for j in range(3):
+   a=j*tau/3
+   box('White',(x+.047*cos(a),.785,z+.047*sin(a)),(.038,.031,.037),.008,(0,a,.14))
+ # Festive garland and aged brass bells within the wreath.
+ part='Hearth'
+ for s in [-1,1]:
+  x=.129*s
+  limb('Velvet',(s*.035,3.61,-3.399),(x,3.334,-3.411),.021,.018,8)
+  spin('Brass',(x,3.235,-3.39),[(-.091,.094),(-.082,.119),(-.061,.117),(-.042,.092),(.041,.076),(.071,.051),(.081,.009)],18,(0,0,s*.24))
+  egg('Gold',(x+s*.017,3.151,-3.39),(.029,)*3)
+  egg('Ruby',(s*.096,3.68,-3.341),(.117,.082,.054),(0,0,s*.29),14,.71)
+  # Brackets under the mantel, and two candle lanterns on the hearthstone.
+  box('Walnut',(s*1.184,1.738,-3.612),(.206,.236,.218),.019)
+  limb('Honey',(s*1.184,1.553,-3.684),(s*1.184,1.849,-3.417),.084,.093,8)
+  x=1.287*s
+  for y in [.204,.578]:box('Iron',(x,y,-3.044),(.261,.024,.267),.008)
+  for i in [-1,1]:
+   for j in [-1,1]:cyl('Brass',(x+i*.112,.382,-3.044+j*.113),.011,.373,6)
+  spin('Iron',(x,.586,-3.044),[(0,.211),(.101,.072),(.114,.089),(.124,.017)],4,(0,pi/4,0))
+  egg('Brass',(x,.733,-3.044),(.031,)*3)
+ part='Lodge'
 def outside():
  global part,parent
  part='Pedestal'
@@ -238,6 +311,100 @@ def outside():
    p=(x+R(-.311,.311),0,z+R(-.248,.248));r=R(.081,.331)
    egg('Slate1',p,(r,r*.84,r*.9),(0,R(-1,1),.14),8,.74)
    egg('Snow',(p[0],r*.55,p[2]),(r*.94,r*.425,r*.815),(0,.14,-.12),10,.81)
+colors['Ice']='c6e1f9'
+def drifts():
+ global part,parent
+ part='Chalet'
+ # Wind-sculpted overhang with a rounded return, pockets and hanging ice.
+ for w,rise,depth,y,z in [(1.8,1.69,2.41,1.98,0),(.68,.465,.483,1.85,1.56)]:
+  half=M.hypot(w,rise)/2+.274
+  for s in [-1,1]:
+   parent=moved((s*w/2,y+rise/2,z),(0,0,-s*M.atan2(rise,w)))
+   seed=R(0,10)
+   edge=depth/2+.39
+   def fold(a,u):
+    x=(u-.5)*half*2
+    j=.022*sin(x*8+seed)+.012*cos(x*27)+.007*sin(16*x+4*a)
+    lip=.034*(.5+.5*sin(x*15+seed))**3+.021*(.5+.5*sin(x*6+2))**2
+    scale=min(1.,(1-abs(2*u-1))*half*10)**.5
+    return x,.16+j+scale*(.142+lip)*cos(a)-lip*.55,edge+scale*(.141+j)*sin(a)
+   grid('Snow',fold,12,int(half*47))
+   for i in range(int(half*14)):
+    x=R(-half+.06,half-.06)
+    h=R(.06,.275)
+    spin('Ice',(x,.113,edge+.087),[(-h,.001),(-h*.71,.008),(-.056,.015),(-.028,.022),(0,.036)],7,(0,0,s*M.atan2(rise,w)))
+   for k in range(int(half*18)):
+    x=R(-half+.065,half-.065)
+    egg('Snow',(x,.252,R(-edge+.074,edge-.02)),(R(.122,.294),R(.024,.067),R(.135,.264)),n=8)
+ parent=I
+ # Turned porch posts with brass collars and plank-end grain.
+ for s in [-1,1]:
+  spin('Walnut',(s*.59,0,1.82),[(.67,.1),(.777,.094),(.78,.106),(.81,.104),(.82,.083),(.94,.071),(1.374,.072),(1.41,.085),(1.47,.089),(1.48,.117),(1.55,.118),(1.56,.094),(1.73,.099)],12)
+  for y in [.816,1.449]:cyl('Brass',(s*.59,y,1.82),.091,.022,12)
+  for k in range(18):
+   x=s*(.79+.046*k)
+   egg('Snow',(x,.694,1.451),(.088,R(.028,.078),.101),n=8)
+  # Slatted shutter panels flanking the lit windows.
+  for d in [-1,1]:
+   x=s*(1.19+.485*d)
+   box('Walnut',(x,1.104,1.265),(.142,.832,.097),.008)
+   for j in range(9):box('Honey',(x,.78+j*.08,1.315),(.122,.05,.032),.005,(-.41,0,0))
+   for j in [.754,1.464]:box('Bark',(x,j,1.341),(.169,.043,.022),.004)
+  # Snow banks up against the masonry, leaving the doorway clear.
+  for j in range(9):
+   x=s*(.85+j*.115)
+   egg('Snow',(x,.005,1.281),(.218,R(.091,.205),.19+R(0,.23)),n=10)
+ # Birch rounds, with cut ends towards the path.
+ for i in range(10):
+  x=-1.67+i%4*.18;y=.12+i//4*.177
+  spin('Honey',(x,y,1.835),[(0,.076),(.009,.078),(.009,0)],11,(pi/2,0,0))
+  if i>5:egg('Snow',(x,y+.07,1.604),(.112,.066,.255),n=10)
+ part='Outcrop'
+ # Continuous, overhanging lakeshore. Section normal points upward at a=0.
+ n=154
+ def bank(t):
+  a=tau*t
+  k=a*12+.55*sin(a*5)
+  q=.037*sin(k)+.022*sin(23*a+.34)+.01*cos(39*a)
+  w=.244+.054*cos(11*a)+.031*sin(22*a)
+  def fn(v):
+   d=q+w*sin(v)
+   return 2.11+(1.978+d)*sin(a),-.063+(.207+q+.025*cos(14*a+sin(v)*4))*cos(v),4.296+(1.302+d)*cos(a)
+  return fn
+ vs=[bank(j/n)(i*tau/14) for j in range(n) for i in range(14)]
+ fs=[]
+ for j in range(n):
+  for i in range(14):
+   u=j*14+i;v=j*14+(i+1)%14
+   fs.append((u,v,(v+14)%len(vs),(u+14)%len(vs)))
+ put('Snow',vs,fs,0,True)
+ # Heavy snow on the outside of the footpath.
+ for x,z,w,d in [(-2.47,2.43,.79,.45),(-2.85,3.59,.741,.31),(-.22,1.21,.48,.31),(3.31,1.26,.81,.51),(3.76,2.21,.42,.65),(-3.33,.815,.78,.5)]:
+  for j in range(5):
+   egg('Snow',(x+R(-.38,.38)*w,-.039,z+R(-.5,.5)*d),(w*R(.57,1),R(.124,.248),d*R(.67,1)),(0,R(-.21,.21),0),n=12)
+ part='Pedestal'
+ # Turned profiles, twin twisted brass wires and granulated rosettes.
+ for y,r in [(-.128,6.289),(-.684,6.297),(-2.855,6.86)]:
+  profile=[(-.062,r-.04),(-.047,r+.025),(-.017,r+.047),(.021,r+.052),(.043,r+.026),(.047,r-.012)]
+  def lip(a,u):
+   h,d=profile[round(u*5)]
+   theta=(a-pi)*.449
+   return d*sin(theta),h+y,d*cos(theta)
+  grid('Brass',lip,80,5,I,False)
+ for side in [-1,1]:
+  def cord(a,t):
+   theta=(t-.5)*2.69
+   phase=theta*137+side*pi*.5
+   r=6.736+.026*sin(phase)+.03*cos(a)
+   return r*sin(theta),-2.586+.028*cos(phase)+.03*sin(a),r*cos(theta)
+  grid('Gold',cord,6,502)
+ for j in range(-4,5):
+  parent=moved((0,0,0),(0,j*.326,0))@moved((0,-.412,6.302))
+  for i in range(4):
+   a=i*pi*.5
+   egg('Brass',(.096*cos(a),.096*sin(a),.003),(.097,.032,.034),(0,0,a),n=8)
+  egg('Gold',(0,0,.026),(.064,.067,.049),n=8)
+ parent=I
 def material(name):
  m=bpy.data.materials.get(name)
  if m:return m
@@ -321,7 +488,7 @@ def preview(label):
  bpy.ops.render.render(write_still=True)
 label=sys.argv[-1]
 if label=='lodge':
- walls();hearth();furniture();finish(label);preview(label)
+ walls();hearth();furniture();winter_evening();finish(label);preview(label)
 elif label=='village':
- outside();finish(label);bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender'/'village.blend'),compress=True)
+ outside();drifts();finish(label);bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender'/'village.blend'),compress=True)
 else:raise ValueError('Supply -- lodge or -- village')

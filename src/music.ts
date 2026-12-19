@@ -21,6 +21,28 @@ const bars = [
 export class MusicBox {
   private ctx?: AudioContext
   private gain!: GainNode
+  // The offline family build alone may supply a local soundtrack.
+  private track = document.querySelector<HTMLAudioElement>('#family-track')
+  private master!: GainNode
+  private startTune = () => {
+    if (!this.enabled || !this.ctx || this.ctx.state === 'closed') return
+    if (this.track) {
+      const current = this.track
+      void current.play().catch(() => {
+        if (current.error || (this.enabled && !document.hidden && current.paused)) this.fallback()
+      })
+    } else if (!this.timer) {
+      this.schedule()
+      this.timer = window.setInterval(this.schedule, 110)
+    }
+  }
+  private fallback = () => {
+    if (!this.track) return
+    this.track.onerror = null
+    this.track.pause()
+    this.track = null
+    this.startTune()
+  }
   private next = 0
   private beat = 0
   private timer = 0
@@ -112,7 +134,6 @@ export class MusicBox {
       if (!window.AudioContext) return
       const a = (this.ctx = new AudioContext())
       this.gain = a.createGain()
-      this.gain.gain.value = 0
       this.ambience(a)
       this.note(67, a.currentTime + 0.042, 0.087, 2.1)
       this.next = a.currentTime + 0.616
@@ -120,32 +141,56 @@ export class MusicBox {
         echo = a.createGain()
       delay.delayTime.value = 0.287
       echo.gain.value = 0.147
-      this.gain.connect(a.destination)
-      this.gain.connect(delay).connect(echo).connect(a.destination)
+      this.master = a.createGain()
+      this.master.gain.value = 0
+      this.master.connect(a.destination)
+      this.gain.gain.value = 1
+      this.gain.connect(this.master)
+      this.gain.connect(delay).connect(echo).connect(this.master)
+      if (this.track) {
+        // Keep the recording dry. Only the synthesised effects get the echo.
+        const level = a.createGain()
+        level.gain.value = 0.72
+        this.track.onerror = this.fallback
+        a.createMediaElementSource(this.track).connect(level).connect(this.master)
+      }
       echo.connect(delay)
     }
     clearInterval(this.timer)
+    this.timer = 0
     this.enabled = state
     if (state) {
       void this.ctx!.resume()
-      this.schedule()
-      this.timer = window.setInterval(this.schedule, 110)
-    }
+      this.startTune()
+    } else this.track?.pause()
     this.adjust(this.volume)
   }
   adjust(v: number) {
     this.volume = v
-    if (this.ctx) this.gain.gain.setTargetAtTime(this.enabled ? v : 0, this.ctx.currentTime, 0.045)
+    if (this.ctx) this.master.gain.setTargetAtTime(this.enabled ? v : 0, this.ctx.currentTime, 0.045)
   }
   chime(notes: number[], gap = 0.13) {
     if (!this.enabled) return
     notes.forEach((n, i) => this.note(n, this.ctx!.currentTime + gap * i, 0.064, 1.65))
   }
   pause(hidden: boolean) {
-    if (hidden) void this.ctx?.suspend()
-    else if (this.enabled) void this.ctx?.resume()
+    if (hidden) {
+      this.track?.pause()
+      void this.ctx?.suspend()
+    } else if (this.enabled) {
+      void this.ctx?.resume()
+      this.startTune()
+    }
   }
   dispose() {
+    this.enabled = false
+    if (this.track) {
+      this.track.onerror = null
+      this.track.pause()
+      this.track.removeAttribute('src')
+      this.track.load()
+      this.track = null
+    }
     clearInterval(this.timer)
     void this.ctx?.close()
   }

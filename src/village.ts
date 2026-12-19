@@ -25,6 +25,61 @@ import {
   paint,
 } from './craft'
 
+// Knitted herringbone for the scarf, and printed gold flecks on wrapping paper.
+const knit = paint(512, 128, (c) => {
+  c.fillStyle = '#941428'
+  c.fillRect(0, 0, 512, 128)
+  for (let i = 0; i < 64; i++)
+    for (let j = 0; j < 16; j++) {
+      c.strokeStyle = (i + j) % 2 ? '#6e0c23' : '#cf3641'
+      c.lineWidth = 2.2
+      c.beginPath()
+      c.moveTo(i * 8, j * 8)
+      c.lineTo(i * 8 + 4, j * 8 + 6)
+      c.lineTo(i * 8 + 8, j * 8)
+      c.stroke()
+    }
+  for (const y of [12, 19, 107, 114]) {
+    c.fillStyle = '#f3c789'
+    c.fillRect(0, y, 512, 2)
+  }
+})
+const scarf = surface('#ffffff', 0, 0.91, knit)
+scarf.bumpMap = knit
+scarf.bumpScale = 0.004
+function wrapping(color: string, stars: boolean) {
+  const map = paint(256, 256, (c) => {
+    c.fillStyle = color
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 8; j++) {
+        c.save()
+        c.translate(12 + 32 * i + (j % 2) * 8, 15 + 32 * j)
+        c.fillStyle = '#ffe5a988'
+        if (stars && (i + j) % 2) {
+          c.beginPath()
+          for (let k = 0; k < 8; k++) {
+            const radius = k % 2 ? 1.65 : 6.5
+            c.lineTo(radius * Math.sin((k * PI) / 4), radius * Math.cos((k * PI) / 4))
+          }
+          c.fill()
+        } else {
+          c.beginPath()
+          c.arc(0, 0, 1.67, 0, PI * 2)
+          c.fill()
+        }
+        c.restore()
+      }
+  })
+  return surface('#ffffff', 0.072, 0.53, map)
+}
+const wrappingPaper = [
+  wrapping('#af1827', true),
+  wrapping('#006663', false),
+  surface('#f6d196'),
+  wrapping('#821428', false),
+]
+
 export function snowman(world: T.Scene) {
   const g = group(world, -1.68, -0.034, 3.02)
   g.rotation.y = 0.38
@@ -36,10 +91,19 @@ export function snowman(world: T.Scene) {
   cyl(hat, red, 0, 0.094, 0, 0.236, 0.11, 1.03)
   cyl(hat, dark, 0, 0, 0, 0.349, 0.055)
   ball(hat, snow, 0, 0.363, 0, 0.261, 0.052, 0.258)
-  ring(g, red, 0, 0.699, 0, 0.247, 0.064).rotation.x = PI / 2
+  const holly = surface('#205239')
+  for (const s of [-1, 1])
+    ball(hat, holly, 0.128 + s * 0.041, 0.168, 0.191, 0.028, 0.078, 0.016).rotation.z = -s * 0.74
+  for (const [x, y] of [
+    [0.107, 0.117],
+    [0.145, 0.112],
+    [0.132, 0.151],
+  ])
+    ball(hat, red, x, y, 0.216, 0.027)
+  ring(g, scarf, 0, 0.699, 0, 0.247, 0.064).rotation.x = PI / 2
   rope(
     g,
-    red,
+    scarf,
     [V(0.1, 0.709, 0.228), V(0.158, 0.571, 0.313), V(0.24, 0.287, 0.34), V(0.27, 0.26, 0.33)],
     0.052,
   )
@@ -63,7 +127,7 @@ export function presents(world: T.Scene) {
     lid = group(hero),
     inside = group(hero)
   const shine = glow(inside, 0, 0.39, 0, 1.8, 1.3, '#ffcc7e')
-  const paper = [red, surface('#02746a'), surface('#f6d196'), surface('#8a0a23')]
+  const paper = wrappingPaper
   for (const [i, [x, z, w, h]] of [
     [-1, -0.47, 0.41, 0.39],
     [-0.57, 0.01, 0.46, 0.52],
@@ -188,7 +252,7 @@ export function landscape(world: T.Scene) {
     for (let i = 0; i < 375; i++)
       shade(between(-8, 8), between(-8, 8), between(0.13, 1.2), between(0.16, 0.73), 0.118)
   })
-  const ice = surface('#c6d8ff', 0.04, 0.8, shadow)
+  const ice = surface('#dceaff', 0.035, 0.72, shadow)
   ice.bumpMap = paint(256, 256, (c) => {
     for (let i = 0; i < 65536; i++) {
       c.fillStyle = rand() < 0.5 ? '#777' : '#999'
@@ -197,7 +261,7 @@ export function landscape(world: T.Scene) {
   })
   ice.bumpMap.wrapS = ice.bumpMap.wrapT = T.RepeatWrapping
   ice.bumpMap.repeat.set(31, 31)
-  ice.bumpScale = 0.036
+  ice.bumpScale = 0.063
   mesh(g, plane, ice).castShadow = false
   for (let i = 0; i < 85; i++) {
     const a = rand() * PI * 2,
@@ -229,14 +293,37 @@ export function landscape(world: T.Scene) {
   lantern(g, -3.37, 2.782, 1.62)
   lantern(g, 3.18, 2.16, 1.285)
   lamp(g, -1.77, 1.26, 1.17, 3.6, 3.45)
-  lamp(g, 1.5, 0.56, 2.61, 1.45, 2.34)
+  lamp(g, 1.5, 0.56, 2.61, 1.86, 2.34)
+  lamp(g, -2.84, 1.03, 0.974, 1.44, 2.38, '#ffb057')
+  lamp(g, 0.48, 0.481, 1.948, 0.645, 1.61, '#ffb455')
   lamp(g, 1.61, 3.18, 1.05, 2.3, 3.1)
   const print = surface('#a4b4d8')
+  // Shallow depressions with a soft rim instead of discs above the snow.
+  const boot = paint(64, 128, (c) => {
+    c.filter = 'blur(3px)'
+    for (const y of [40, 91]) {
+      c.fillStyle = '#e1edff'
+      c.beginPath()
+      c.roundRect(10, y - 18, 44, y === 40 ? 50 : 31, 17)
+      c.fill()
+      c.fillStyle = '#63739a'
+      c.beginPath()
+      c.roundRect(12, y - 20, 40, y === 40 ? 49 : 27, 15)
+      c.fill()
+    }
+  })
+  print.map = boot
+  print.transparent = true
+  print.opacity = 0.47
+  print.depthWrite = false
+  const foot = new T.PlaneGeometry(0.154, 0.292).rotateX(-PI / 2)
   // Footsteps from the porch
   for (let i = 0; i < 11; i++) {
     const z = 1.24 + i * 0.308,
       x = -1.64 + 1.39 * Math.sin(i * 0.138) + (i % 2 ? 0.109 : -0.109)
-    ball(g, print, x, 0.004, z, 0.071, 0.014, 0.139).rotation.y = 0.38
+    const step = mesh(g, foot, print, x, 0.018, z)
+    step.castShadow = false
+    step.rotation.y = 0.71 - 0.061 * i
   }
   // Snow catches along fence rails
   for (const s of [-1, 1])

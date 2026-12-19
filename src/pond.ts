@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { ball, batch, between, group, snow, tau } from './craft'
+import { group } from './craft'
 
 const shader = {
   uniforms: {
@@ -39,23 +39,8 @@ export function pond(world: T.Scene, hdr: boolean) {
     ? new Reflector(geo, { textureWidth: 640, textureHeight: 400, multisample: 0, shader, clipBias: 0.002 })
     : new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#385888', metalness: 0.56, roughness: 0.14 }))
   water.rotation.x = -Math.PI / 2
-  water.scale.set(1.92, 1.26, 1)
+  water.scale.set(2.024, 1.338, 1)
   shore.add(water)
-  const bank = group(shore)
-  for (let i = 0; i < 56; i++) {
-    const a = (tau * i) / 56
-    ball(
-      bank,
-      snow,
-      1.89 * Math.sin(a),
-      -0.062,
-      1.24 * Math.cos(a),
-      between(0.23, 0.405),
-      between(0.121, 0.225),
-      between(0.18, 0.31),
-    )
-  }
-  batch(bank)
   if (water instanceof Reflector) {
     const render = water.onBeforeRender
     let n = 0

@@ -1,23 +1,27 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { load } from './models'
 import { V, paint, rand, between, group, mesh, box, lamp, glow, star, ball, cyl, red, snow } from './craft'
-import { christmasTree, woods } from './pines'
+import { christmasTree, woods, garland } from './pines'
 import { presents } from './village'
 
-async function load(path: string) {
-  const result = await fetch(path).catch(() => fetch(path, { cache: 'reload' }))
-  if (!result.ok) throw Error('Model unavailable: ' + result.status)
-  let bytes = await result.arrayBuffer()
-  if (new Uint8Array(bytes)[0] === 31) {
-    const gz = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-    bytes = await new Response(gz).arrayBuffer()
-  }
-  return (await new GLTFLoader().parseAsync(bytes, '')).scene
-}
 function textile(kind: string) {
   const tex = paint(512, 512, (c) => {
     c.fillStyle = '#f6e9de'
     c.fillRect(0, 0, 512, 512)
+    if (kind === 'stone') {
+      for (let layer = 0; layer < 6; layer++) {
+        const r = 64 / 2 ** layer
+        for (let i = 0; i < 2.4e5 / (r * r); i++) {
+          const x = rand() * 512,
+            y = rand() * 512
+          const grad = c.createRadialGradient(x, y, 0, x, y, r)
+          grad.addColorStop(0, rand() < 0.5 ? '#302c3570' : '#ffeab738')
+          grad.addColorStop(1, '#44424400')
+          c.fillStyle = grad
+          c.fillRect(x - r, y - r, r * 2, r * 2)
+        }
+      }
+    }
     if (kind === 'wood') {
       for (let i = 0; i < 1650; i++) {
         const y = rand() * 512
@@ -45,7 +49,7 @@ function textile(kind: string) {
         }
       }
       if (kind === 'Carpet') {
-        c.fillStyle = '#5b2431'
+        c.fillStyle = '#7a3836'
         c.fillRect(8, 8, 496, 496)
         for (let i = 0; i < 8; i++) {
           c.strokeStyle = i % 2 ? '#d39c70' : '#344253'
@@ -57,9 +61,16 @@ function textile(kind: string) {
             c.save()
             c.translate(79 + x * 59, 79 + y * 59)
             c.rotate(Math.PI / 4)
+            for (let k = 0; k < 8; k++) {
+              c.rotate(Math.PI / 4)
+              c.fillStyle = (y + x) % 2 ? '#dea96c' : '#8d9b90'
+              c.beginPath()
+              c.ellipse(0, 17, 4.2, 9, 0, 0, Math.PI * 2)
+              c.fill()
+            }
             for (let j = 0; j < 4; j++) {
               c.strokeStyle = ['#c8835c', '#b95d40', '#e4be81', '#94a384'][j]
-              c.lineWidth = 3
+              c.lineWidth = 1.65
               c.strokeRect(-19 + j * 5, -19 + j * 5, 38 - j * 10, 38 - j * 10)
             }
             c.restore()
@@ -73,6 +84,48 @@ function textile(kind: string) {
   })
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   return tex
+}
+// Four related woodcuts, painted from a shared mountain silhouette.
+function prints(room: T.Scene) {
+  for (const [j, x] of [-3.01, -2.1, 2.1, 3.01].entries()) {
+    const map = paint(192, 288, (c) => {
+      const sky = c.createLinearGradient(0, 0, 0, 238)
+      sky.addColorStop(0, ['#485571', '#677082', '#8f7773', '#51647c'][j])
+      sky.addColorStop(1, '#ffcd92')
+      c.fillStyle = sky
+      c.fillRect(0, 0, 192, 288)
+      c.fillStyle = '#fff1c3'
+      c.beginPath()
+      c.arc(129 - 22 * j, 52 + 17 * j, 21, 0, Math.PI * 2)
+      c.fill()
+      for (let k = 0; k < 4; k++) {
+        c.fillStyle = ['#bf9a85', '#77616a', '#474557', '#182e38'][k]
+        c.beginPath()
+        c.moveTo(0, 288)
+        for (let i = 0; i <= 192; i++) {
+          const u = (i + 192 * j) * 0.018 + k
+          const h = 124 + k * 35 + 29 * Math.sin(u) + 15 * Math.cos(2 * u) + 5 * Math.sin(7 * u) + 3 * rand()
+          c.lineTo(i, h)
+          if (k > 1 && rand() < 0.16) {
+            const size = between(12, 48) * (k - 1)
+            c.lineTo(i + size * 0.14, h)
+            for (let r = 0; r < 7; r++) {
+              c.lineTo(i + size * (0.125 - r * 0.019), h - (r * size) / 7)
+              c.lineTo(i + size * (0.057 - r * 0.009), h - ((r + 1) * size) / 7)
+            }
+            c.lineTo(i - size * 0.13, h)
+          }
+        }
+        c.lineTo(192, 288)
+        c.fill()
+      }
+      for (let i = 0; i < 185; i++) {
+        c.fillStyle = '#ffe9cbb0'
+        c.fillRect(192 * rand(), 288 * rand(), 1.85, 1.85)
+      }
+    })
+    mesh(room, new T.PlaneGeometry(0.584, 0.909), new T.MeshStandardMaterial({ map }), x, 2.56, -4.336)
+  }
 }
 function fire(scene: T.Scene) {
   const time = { value: 0 }
@@ -99,17 +152,83 @@ function fire(scene: T.Scene) {
  }`,
   })
   mesh(scene, new T.PlaneGeometry(1.18, 1.29), mat, 0, 0.958, -3.11).castShadow = false
+  // Keep the convection effects on the GPU. Both streams share the fire clock.
+  const steam = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    uniforms: { time },
+    vertexShader: `varying vec2 st;
+      void main(){
+        st=uv;
+        vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+        center.xy+=position.xy;
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader: `uniform float time;varying vec2 st;
+    void main(){
+      float x=st.x-.5,y=st.y;
+      float phase=time*1.32-9.*y;
+      float swirl=x-(.025+.065*y)*sin(phase)-.062*cos(y*5.-time);
+      float steam=exp(-swirl*swirl/(.001+y*.009))*(.67+.33*sin(phase*1.7));
+      gl_FragColor=vec4(.91,.83,.76,.115*steam*smoothstep(.0,.11,y)*(1.-y));
+    }`,
+  })
+  for (const s of [-1, 1]) {
+    const wisp = mesh(
+      scene,
+      new T.PlaneGeometry(0.39, s === 1 ? 0.31 : 0.375),
+      steam,
+      s * 0.759,
+      s === 1 ? 0.938 : 0.966,
+      0.165 + s * 0.102,
+    )
+    wisp.castShadow = false
+  }
+  const motes = new T.BufferGeometry()
+  const sparks = []
+  for (let i = 0; i < 22; i++) sparks.push(between(-0.4, 0.4), rand(), rand())
+  motes.setAttribute('position', new T.Float32BufferAttribute(sparks, 3))
+  const ember = new T.ShaderMaterial({
+    uniforms: { time },
+    blending: T.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `uniform float time;varying float opacity;
+    void main(){
+      float t=fract(position.y+time*(.21+.27*position.z));
+      vec3 p=vec3(position.x+.037*sin(position.y*25.+t*9.),.424+t*(.44+.42*position.z),-3.05);
+      vec4 a=modelViewMatrix*vec4(p,1.);
+      gl_Position=projectionMatrix*a;
+      gl_PointSize=clamp(11./max(.1,-a.z),1.25,6.);
+      opacity=(1.-t)*smoothstep(0.,.18,t);
+    }`,
+    fragmentShader: `varying float opacity;
+    void main(){
+      vec2 uv=gl_PointCoord-.5;
+      gl_FragColor=vec4(3.,1.58,.34,opacity*exp(-12.*dot(uv,uv)));
+    }`,
+  })
+  const embers = new T.Points(motes, ember)
+  embers.frustumCulled = false
+  scene.add(embers)
   const l = lamp(scene, 0, 0.71, -2.91, 5, 5.8, '#ff822a')
   const halo = glow(scene, 0, 0.697, -3.04, 2.44, 0.47, '#ff8023')
   return (t: number) => {
     time.value = t
-    l.intensity = 4.45 + 0.53 * Math.sin(t * 8) + 0.335 * Math.sin(t * 17)
-    halo.material.opacity = 0.127 * l.intensity
+    l.intensity = 5.05 + 0.53 * Math.sin(t * 8) + 0.335 * Math.sin(t * 17)
+    halo.material.opacity = 0.095 * l.intensity
   }
 }
 export async function installExterior(world: T.Scene, house: T.Group, pedestal: T.Scene) {
   const models = await load('village.glb.gz')
   for (const item of [...models.children]) {
+    if (item instanceof T.Mesh) {
+      item.receiveShadow = true
+      if (item.material.name === 'Ice') item.material.roughness = 0.12
+      if (item.name.startsWith('Chalet')) item.castShadow = true
+    }
     if (item.name.startsWith('Pedestal')) pedestal.getObjectByName('Body')!.add(item)
     else if (item.name.startsWith('Chalet')) house.add(item)
     else world.add(item)
@@ -122,6 +241,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   room.environment = exterior.environment
   room.environmentIntensity = 0.114
   const wood = textile('wood'),
+    slate = textile('stone'),
     plaid = textile('Plaid'),
     rug = textile('Carpet'),
     fabric = textile('weave')
@@ -142,10 +262,16 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
       m.bumpMap = wood
       m.bumpScale = 0.003
     }
-    if (m.name.startsWith('Slate') || ['Linen', 'Curtain', 'Velvet'].includes(m.name)) {
+    if (m.name.startsWith('Slate')) {
+      m.map = m.bumpMap = slate
+      m.bumpScale = 0.027
+      m.color.multiplyScalar(1.76)
+    }
+    if (['Linen', 'Curtain', 'Velvet'].includes(m.name)) {
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
     }
+    if (m.name === 'Shade') m.emissiveIntensity = 1.14
     if (m.name === 'Plaid') {
       m.color.set('#fff7ec')
       m.map = plaid
@@ -163,6 +289,9 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
         uv.setXY(i, 0.5 + pos.getX(i) / 4.65, 0.5 + (pos.getZ(i) - 0.096) / 3.71)
     }
   }
+  prints(room)
+  garland(group(stone, 0, 3.141, -3.461), 0.576)
+  garland(group(stone, 0, 2.043, -3.19), 0.51, true)
   const frame = group(keepsake, 2.81, 1.102, 0.827)
   frame.rotation.set(-0.065, -0.64, 0, 'YXZ')
   const imageSrc = '__PRIVATE_PORTRAIT__'
@@ -237,8 +366,19 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     new T.PointsMaterial({ color: '#edf6ff', size: 0.039, opacity: 0.84, transparent: true }),
   )
   room.add(drift)
-  room.add(new T.HemisphereLight('#ffc997', '#b67654', 0.55))
-  const key = new T.SpotLight('#ffd19a', 42, 13, 1.13, 0.81, 1.7)
+  room.add(new T.HemisphereLight('#ffe4ca', '#b67654', 0.38))
+  for (const x of [-3.31, 3.31]) {
+    for (const z of [-2.055, 0.421]) {
+      if (x < 0 && z > 0) continue
+      glow(room, x, 2.451, z, 0.99, 0.41, '#ff9a44')
+      if (z < 0) lamp(room, x, 2.449, z, 1.5, 3.44, '#ffaa58')
+    }
+  }
+  for (const x of [-1.339, -1.087, 1.087, 1.339]) {
+    glow(room, x, Math.abs(x) > 1.2 ? 2.525 : 2.398, -3.485, 0.74, 0.64, '#ffae50')
+  }
+  for (const x of [-1.294, 1.294]) glow(room, x, 0.536, -2.953, 0.786, 0.52, '#ffad5b')
+  const key = new T.SpotLight('#ffd5a9', 30, 13, 1.13, 0.81, 1.7)
   key.position.set(-1.04, 4.39, 1.49)
   key.target.position.set(0, 0.35, -2)
   key.castShadow = true
@@ -248,7 +388,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   room.add(key, key.target)
   lamp(room, -3.63, 2.115, -0.26, 6, 6, '#94c5ff')
   lamp(room, -7, 4.21, 0.12, 36, 16, '#88baff')
-  lamp(room, 3.18, 1.63, 0.594, 1.54, 4.7, '#ffbf73')
+  lamp(room, 3.18, 1.63, 0.594, 2.21, 4.7, '#ffbf73')
   lamp(room, 1.83, 1.56, -2.12, 1.93, 3.42)
   lamp(room, -0.25, 1.09, 0.18, 0.305, 2.4)
   const shade = paint(128, 128, (c) => {
@@ -272,6 +412,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     spot.rotation.x = -Math.PI / 2
     spot.castShadow = false
   }
+  lamp(room, 0, 2.56, -2.913, 0.735, 2.63, '#ffbd71')
   const flames = fire(room)
   const view = group(room)
   const pane = box(
