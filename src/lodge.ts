@@ -1,7 +1,23 @@
 import * as T from 'three'
 import { snowfield } from './field'
 import { load } from './models'
-import { V, paint, rand, between, group, mesh, box, lamp, glow, star, ball, cyl, red, snow } from './craft'
+import {
+  batch,
+  V,
+  paint,
+  rand,
+  between,
+  group,
+  mesh,
+  box,
+  lamp,
+  glow,
+  star,
+  ball,
+  cyl,
+  red,
+  snow,
+} from './craft'
 import { christmasTree, woods, garland } from './pines'
 import { presents } from './village'
 
@@ -32,6 +48,13 @@ function textile(kind: string) {
         c.strokeStyle = 'rgba(83,24,6,' + rand() * 0.235 + ')'
         c.lineWidth = rand() * 1.9
         c.stroke()
+      }
+    }
+    if (kind === 'weave') {
+      for (let i = 0; i < 512; i += 4) {
+        c.fillStyle = '#9c5d3628'
+        c.fillRect(i, 0, 1, 512)
+        c.fillRect(0, i, 512, 1)
       }
     }
     if (kind === 'Plaid' || kind === 'Carpet') {
@@ -86,9 +109,9 @@ function textile(kind: string) {
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   return tex
 }
-// Four related woodcuts, painted from a shared mountain silhouette.
+// A pair of woodcuts, painted from a shared mountain silhouette.
 function prints(room: T.Scene) {
-  for (const [j, x] of [-3.01, -2.1, 2.1, 3.01].entries()) {
+  for (const [j, x] of [-2.46, 2.85].entries()) {
     const map = paint(192, 288, (c) => {
       const sky = c.createLinearGradient(0, 0, 0, 238)
       sky.addColorStop(0, ['#485571', '#677082', '#8f7773', '#51647c'][j])
@@ -152,7 +175,7 @@ function fire(scene: T.Scene) {
   gl_FragColor=vec4(1.7+sum*2.,.27+sum*.86,.03+sum*sum*.32,min(1.,sum*1.9));
  }`,
   })
-  mesh(scene, new T.PlaneGeometry(1.18, 1.29), mat, 0, 0.958, -3.11).castShadow = false
+  mesh(scene, new T.PlaneGeometry(1.18, 1.38), mat, 0, 1.008, -3.15).castShadow = false
   // Keep the convection effects on the GPU. Both streams share the fire clock.
   const steam = new T.ShaderMaterial({
     transparent: true,
@@ -181,9 +204,9 @@ function fire(scene: T.Scene) {
       scene,
       new T.PlaneGeometry(0.39, s === 1 ? 0.31 : 0.375),
       steam,
-      s * 0.759,
+      s * 0.759 - 0.394,
       s === 1 ? 0.938 : 0.966,
-      0.165 + s * 0.102,
+      0.555 + s * 0.102,
     )
     wisp.castShadow = false
   }
@@ -277,7 +300,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     asset = await load('lodge.glb.gz')
   room.add(asset, sky.clone())
   room.environment = exterior.environment
-  room.environmentIntensity = 0.114
+  room.environmentIntensity = 0.155
   const wood = textile('wood'),
     slate = textile('stone'),
     plaid = textile('Plaid'),
@@ -285,7 +308,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     fabric = textile('weave')
   const keepsake = group(room),
     cradle = group(room),
-    mobile = group(cradle, 1.746, 1.952, 0.099),
+    mobile = group(cradle, 1.923, 1.952, 0.099),
     stone = group(room)
   const materials = new Set<T.MeshStandardMaterial>()
   for (const a of [...asset.children]) {
@@ -302,20 +325,34 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     if (['Oak', 'Walnut', 'Bark', 'Honey', 'Maple'].includes(m.name)) {
       m.map = wood
       m.bumpMap = wood
-      m.bumpScale = 0.003
+      m.bumpScale = 0.006
+      m.color.multiplyScalar(1.24)
+      m.roughness = 0.73
     }
     if (m.name.startsWith('Slate')) {
       m.map = m.bumpMap = slate
-      m.bumpScale = 0.027
-      m.color.multiplyScalar(1.76)
+      m.bumpScale = 0.017
+      m.color.multiplyScalar(1.93)
     }
     if (['Linen', 'Curtain', 'Velvet', 'Wool', 'Plush', 'Flax'].includes(m.name)) {
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
     }
+    if (m.name === 'Crystal') {
+      a.material = new T.MeshPhysicalMaterial({
+        color: '#d9efff',
+        roughness: 0.09,
+        clearcoat: 1,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+        envMapIntensity: 1.45,
+      })
+      a.castShadow = false
+    }
     if (m.name === 'Maple') m.color.multiplyScalar(1.47)
     if (m.name === 'Wool') m.color.multiplyScalar(1.27)
-    if (m.name === 'Shade') m.emissiveIntensity = 1.14
+    if (m.name === 'Shade') m.emissiveIntensity = 0.91
     if (m.name === 'Plaid') {
       m.color.set('#fff7ec')
       m.map = plaid
@@ -323,6 +360,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
       m.bumpScale = 0.003
     }
     if (m.name === 'Carpet') {
+      m.roughness = 1
       m.map = rug
       m.color.set('#fff6ea')
       m.bumpMap = fabric
@@ -330,13 +368,13 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
       const uv = a.geometry.attributes.uv,
         pos = a.geometry.attributes.position
       for (let i = 0; i < uv.count; i++)
-        uv.setXY(i, 0.5 + pos.getX(i) / 4.65, 0.5 + (pos.getZ(i) - 0.096) / 3.71)
+        uv.setXY(i, 0.5 + (pos.getX(i) + 0.35) / 5.32, 0.5 + (pos.getZ(i) - 0.27) / 4.43)
     }
   }
   prints(room)
   garland(group(stone, 0, 3.141, -3.461), 0.576)
   garland(group(stone, 0, 2.043, -3.19), 0.51, true)
-  const frame = group(keepsake, 2.81, 1.102, 0.827)
+  const frame = group(keepsake, 2.81, 1.102, 0.517)
   frame.rotation.set(-0.065, -0.64, 0, 'YXZ')
   const imageSrc = '__PRIVATE_PORTRAIT__'
   let photo = imageSrc.startsWith('data:')
@@ -391,8 +429,8 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   ball(nut, snow, -0.015, 0.105, 0, 0.013)
   ball(nut, snow, 0.001, 0.043, 0, 0.043, 0.009, 0.025)
   const tree = christmasTree(room, true)
-  tree.g.position.set(2.043, 0, -3.028)
-  tree.g.scale.setScalar(0.578)
+  tree.g.position.set(1.974, 0, -3.028)
+  tree.g.scale.setScalar(0.684)
   const gifts = presents(room)
   gifts.g.position.set(2.006, 0, -2.28)
   gifts.g.scale.setScalar(0.58)
@@ -402,6 +440,37 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   outside.add(...[...trees.children])
   outside.rotation.y = Math.PI / 2
   outside.position.set(-11.7, -0.17, 0)
+  // Snowy gables beyond the glass, set well behind the foreground flakes.
+  const siding = new T.MeshStandardMaterial({ color: '#4c3b3c' })
+  const amber = new T.MeshBasicMaterial({ color: new T.Color(2.9, 1.13, 0.3) })
+  for (const [x, z, angle] of [
+    [-10.52, -10.49, 0.57],
+    [-13.8, -3.6, 1.24],
+    [-9.4, 3.5, 1.97],
+  ]) {
+    const hut = group(room, x, -0.34, z)
+    hut.rotation.y = angle
+    box(hut, siding, 0, 1, 0, 2.92, 2.1, 2.5)
+    box(hut, siding, 0, 0.81, 1.28, 0.656, 1.48, 0.11)
+    for (const sign of [-1, 1]) {
+      box(hut, snow, sign * 0.36, 1.597, 1.52, 0.86, 0.14, 0.83, true).rotation.z = -sign * 0.4
+      box(hut, siding, sign * 0.54, 0.8, 1.83, 0.07, 1.6, 0.07)
+      box(hut, siding, sign * 0.87, 1.12, 1.29, 0.51, 0.05, 0.037)
+      box(hut, snow, sign * 0.87, 0.78, 1.31, 0.626, 0.09, 0.124, true)
+      for (let i = 0; i < 8; i++)
+        ball(hut, amber, sign * (i * 0.209 + 0.101), 2.861 - i * 0.156, 1.571, 0.027)
+    }
+    for (const sign of [-1, 1]) {
+      box(hut, snow, sign * 0.81, 2.48, 0, 2.12, 0.235, 3.16, true).rotation.z = -sign * 0.637
+      for (let k = 0; k < 2; k++) box(hut, amber, sign * (0.76 + k * 0.23), 1.1, 1.256, 0.194, 0.55, 0.04)
+      glow(hut, sign * 0.838, 1.12, 1.34, 1.31, 0.58)
+    }
+    box(hut, siding, 0, 2.04, 0, 1.66, 1.66, 2.48).rotation.z = 0.785
+    box(hut, amber, 0, 2.39, 1.26, 0.34, 0.41, 0.04)
+    box(hut, siding, 0.94, 2.695, -0.33, 0.325, 1.47, 0.31)
+    batch(hut)
+  }
+  for (const z of [-5.7, 0.9]) glow(room, -6.3, 1.49, z, 1.08, 0.89)
   const ground = box(room, snow, -16, -0.28, 0, 24, 0.28, 40)
   ground.receiveShadow = true
   const flakes = new T.BufferGeometry(),
@@ -413,31 +482,31 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     new T.PointsMaterial({ color: '#edf6ff', size: 0.039, opacity: 0.84, transparent: true }),
   )
   room.add(drift)
-  room.add(new T.HemisphereLight('#ffe4ca', '#b67654', 0.38))
-  for (const x of [-3.31, 3.31]) {
-    for (const z of [-2.055, 0.421]) {
-      if (x < 0 && z > 0) continue
-      glow(room, x, 2.451, z, 0.99, 0.41, '#ff9a44')
-      if (z < 0) lamp(room, x, 2.449, z, 1.5, 3.44, '#ffaa58')
-    }
+  room.add(new T.HemisphereLight('#ffe4ca', '#b67654', 0.49))
+  glow(room, 3.31, 2.451, -2.055, 0.99, 0.41, '#ff9a44')
+  lamp(room, 3.31, 2.449, -2.055, 2.3, 4.22, '#ffaa58')
+  for (let i = 0; i < 11; i++) {
+    const x = (i - 5) * 0.31
+    glow(room, x, 2.11 - 0.124 * Math.sin(3.7 * x) ** 2, -3.08, 0.32, 0.53, '#ffb252')
   }
+  for (let i = 0; i < 3; i++) glow(room, -0.735 + 0.179 * i, 0.954 - 0.06 * i, 0.46, 0.49, 0.68, '#ffad4b')
   for (const x of [-1.339, -1.087, 1.087, 1.339]) {
     glow(room, x, Math.abs(x) > 1.2 ? 2.525 : 2.398, -3.485, 0.74, 0.64, '#ffae50')
   }
   for (const x of [-1.294, 1.294]) glow(room, x, 0.536, -2.953, 0.786, 0.52, '#ffad5b')
-  const key = new T.SpotLight('#ffd5a9', 30, 13, 1.13, 0.81, 1.7)
-  key.position.set(-1.04, 4.39, 1.49)
+  const key = new T.SpotLight('#ffd4a7', 40, 13, 1.13, 0.81, 1.7)
+  key.position.set(-1.04, 4.39, 1.15)
   key.target.position.set(0, 0.35, -2)
   key.castShadow = true
   key.shadow.mapSize.setScalar(small ? 768 : 1536)
   key.shadow.normalBias = 0.007
   key.shadow.bias = -0.00016
   room.add(key, key.target)
-  lamp(room, -3.63, 2.115, -0.26, 6, 6, '#94c5ff')
-  lamp(room, -7, 4.21, 0.12, 36, 16, '#88baff')
-  lamp(room, 3.18, 1.63, 0.594, 2.21, 4.7, '#ffbf73')
-  lamp(room, 1.83, 1.56, -2.12, 1.93, 3.42)
-  lamp(room, -0.25, 1.09, 0.18, 0.305, 2.4)
+  lamp(room, -3.68, 2.52, -1.49, 8, 6, '#a4ceff')
+  lamp(room, -7, 4.21, -3.12, 95, 19, '#88baff')
+  lamp(room, 3.18, 1.63, 0.284, 2.21, 4.7, '#ffbf73')
+  lamp(room, 1.76, 1.79, -1.92, 0.77, 3.42)
+  lamp(room, -0.59, 1.09, 0.48, 0.61, 2.4)
   const shade = paint(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
     g.addColorStop(0, '#120708ea')
@@ -448,38 +517,39 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   })
   const ao = new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false })
   for (const [x, z, w, d] of [
-    [0.03, 0.12, 3.44, 2.19],
+    [-0.394, 0.545, 3.44, 2.19],
     [-2.87, -1.79, 2.62, 2.51],
     [3.02, -1.43, 2.43, 4.5],
     [2.03, -2.69, 2.96, 2.5],
-    [3.02, 0.61, 1.71, 1.28],
-    [1.746, 0.099, 1.88, 1.83],
+    [3.02, 0.29, 1.71, 1.28],
+    [1.923, 0.099, 1.88, 1.83],
     [0, -3.34, 5.4, 1.95],
   ]) {
     const spot = mesh(room, new T.PlaneGeometry(w, d), ao, x, 0.034, z)
     spot.rotation.x = -Math.PI / 2
     spot.castShadow = false
   }
-  lamp(room, 0, 2.56, -2.913, 0.735, 2.63, '#ffbd71')
-  const nightlight = lamp(cradle, 1.746, 1.484, 0.099, 0.42, 1.51, '#ffbf74')
+  lamp(room, 0, 2.57, -2.74, 1.32, 3.56, '#ffbd71')
+  lamp(room, -1.85, 3.16, -2.72, 3.62, 4.58, '#ffb473')
+  const nightlight = lamp(cradle, 1.923, 1.484, 0.099, 0.42, 1.51, '#ffbf74')
   const flames = fire(room)
   const view = group(room)
   const pane = box(
     view,
     new T.MeshPhysicalMaterial({
       transparent: true,
-      opacity: 0.085,
+      opacity: 0.058,
       color: '#9abbea',
-      roughness: 0.1,
-      clearcoat: 0.6,
+      roughness: 0.76,
+      clearcoat: 0,
       depthWrite: false,
     }),
     -3.958,
     1.894,
-    -0.308,
+    -1.06,
     0.01,
     3.118,
-    4.68,
+    6.18,
   )
   pane.castShadow = false
   return {

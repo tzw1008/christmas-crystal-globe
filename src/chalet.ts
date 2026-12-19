@@ -1,3 +1,4 @@
+import { chimneySmoke } from './smoke'
 import * as T from 'three'
 import { garland } from './pines'
 import { PI, tau, group, mesh, ball, ring, dark, gold, light, red, pine, glow, batch, lamp } from './craft'
@@ -46,24 +47,5 @@ export function chalet(world: T.Scene) {
   lamp(g, 0, 1.49, 2.153, 2.18, 2.5, '#ffad63')
   lamp(g, -1.24, 1.2, 1.732, 0.83, 1.971, '#ffbf73')
   lamp(g, 0.036, 2.713, 2.206, 1.891, 2.732, '#ffb469')
-  const vapour = [
-    [0.976, 4.19, -0.786],
-    [-0.699, 4.096, -1.142],
-  ].map(([x, y, z]) => {
-    const chimney = group(g, x, y, z)
-    return Array.from({ length: 19 }, () => glow(chimney, 0, 0, 0, 0.41, 0.2, '#bbbed3'))
-  })
-  return {
-    g,
-    hinge,
-    tick: (t: number) =>
-      vapour.forEach((mist, id) =>
-        mist.forEach((s, i) => {
-          const u = (t * (0.192 + 0.024 * id) + i / mist.length) % 1
-          s.position.set(-u * 0.815 + Math.sin(u * 11 + t + id) * u * 0.254, 0.062 + u * 2.241, -u * 0.37)
-          s.scale.setScalar(0.258 + u * 0.91)
-          s.material.opacity = 0.41 * (1 - u)
-        }),
-      ),
-  }
+  return { g, hinge, tick: chimneySmoke(g) }
 }

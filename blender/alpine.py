@@ -193,16 +193,39 @@ def village(b):
         egg('Light',(x,1.326,1.58),(.062,.122,.064),n=10)
         spin('Iron',(x,1.497,1.57),[(0,.136),(.072,.032),(.095,.041)],4,(0,pi/4,0))
     # Two stacks, rough sandstone, soot-dark openings and snow collars.
-    for x,y,z in [(.976,4.19,-.786),(-.699,4.096,-1.142)]:
-        box('Hearth',(x,y-.594,z),(.363,1.155,.388),.014)
-        for j in range(8):
-            for k in [-1,1]:
-                box(rock(),(x+k*.104,y-.108-.126*j,z+.184),(.207,.126,.069),.011,j=.008)
-                box(rock(),(x-.188,y-.108-.126*j,z+k*.103),(.06,.126,.212),.012,j=.007)
-        box('Hearth',(x,y-.062,z),(.52,.122,.544),.018)
-        for j in range(12):
-            a=tau*j/12
-            egg('Snow',(x+.219*sin(a),y,z+.219*cos(a)),(.118,R(.041,.088),.119),n=8)
+    terrain_rng=rng.getstate()
+    module_rng=b.random.getstate()
+    for x,y,z in [(.976,4.49,-.786),(-.699,4.24,-1.142)]:
+        # Bonded stone faces on all four sides, with a projecting drip ledge.
+        box('Hearth',(x,y-1.016,z),(.368,1.8,.368),.012)
+        for j in range(14):
+            seam=.051*(-1)**j
+            for side in [-1,1]:
+                for k in [-1,1]:
+                    w=.205-seam*k
+                    u=seam+k*w*.5
+                    box(rock(),(x+u,y-.213-.132*j,z+side*.185),(w-.005,.128,.055),.009,j=.006)
+                    box(rock(),(x+side*.184,y-.213-.132*j,z+u*.78),(.056,.128,w*.78-.004),.009,j=.005)
+        box('Slate1',(x,y-.154,z),(.476,.058,.476),.009)
+        box('Hearth',(x,y-.099,z),(.516,.073,.516),.012)
+        # Recessed, soot-black flue with a broken ridge of windblown snow.
+        box('Coal',(x,y-.055,z),(.343,.021,.343))
+        for side in [-1,1]:
+            box('Slate0',(x+side*.193,y-.027,z),(.122,.085,.512),.009)
+            box('Slate0',(x,y-.027,z+side*.193),(.267,.085,.122),.009)
+            for k in range(6):
+                u=(k-2.5)*.083
+                egg('Snow',(x+u,y+.019,z+.213*side),(.096,R(.042,.079),.087),n=10,e=.74)
+                if abs(u)<.17:egg('Snow',(x+.211*side,y+.018,z+u),(.082,R(.043,.069),.092),n=10,e=.78)
+            for i in range(3):
+                spin('Melt',(x+side*(.12+i*.047),y,z+.276),[(-R(.07,.159),.002),(-.023,.012),(0,.016)],7)
+    # Advance by the original eight courses to preserve the sculpted terrain.
+    rng.setstate(terrain_rng)
+    b.random.setstate(module_rng)
+    for _ in range(2):
+        for _ in range(32): rock()
+        for _ in range(12): R(.041,.088)
+        for _ in range(34*24): b.random.random()
     for j in range(10):
         x=-1.698+(j%4)*.181
         y=.128+j//4*.173

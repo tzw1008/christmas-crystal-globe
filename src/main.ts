@@ -190,7 +190,7 @@ async function start() {
   places.push(
     {
       name: '小屋全景',
-      target: V(0, 1.54, -2.95),
+      target: V(0.35, 1.61, -2.95),
       angle: 0,
       lift: 0,
       distance: 7.32,
@@ -220,7 +220,7 @@ async function start() {
     },
     {
       name: '纪念相框',
-      target: V(2.81, 1.102, 0.827),
+      target: V(2.81, 1.102, 0.517),
       angle: -0.64,
       lift: 0.065,
       distance: 1.19,
@@ -230,7 +230,7 @@ async function start() {
     },
     {
       name: '炉边的树',
-      target: V(2.043, 1.37, -3.028),
+      target: V(1.974, 1.53, -3.028),
       angle: -0.255,
       lift: 0.059,
       distance: 3.51,
@@ -240,7 +240,7 @@ async function start() {
     },
     {
       name: '小花生的摇篮',
-      target: V(1.746, 0.808, 0.099),
+      target: V(1.923, 0.808, 0.099),
       angle: -0.32,
       lift: 0.235,
       distance: 2.29,
@@ -333,9 +333,9 @@ async function start() {
       )
     if (inRoom(i)) {
       if (i === 6) {
-        eye.set(0, 1.6, 4.37)
+        eye.set(0.74, 1.62, 4.59)
         const aim = o.target.clone().add(V(-az * 7.6, elv * 5, 0))
-        return { eye, aim, fov: degrees(Math.max(0.553, 1.056 / Math.max(0.48, ratio)) / mag) }
+        return { eye, aim, fov: degrees(Math.max(0.444, 0.795 / Math.max(0.465, ratio)) / mag) }
       }
       eye.x = clamp(eye.x, -3.17, 3.38)
       eye.z = clamp(eye.z, -1.2, 4.42)
@@ -505,7 +505,7 @@ async function start() {
       }
     })
     if (inRoom(selected)) {
-      const screen = V(2.81, 1.102, 0.827).project(camera)
+      const screen = V(2.81, 1.102, 0.517).project(camera)
       if (
         index < 0 &&
         screen.z < 1 &&
@@ -725,7 +725,7 @@ async function start() {
     fog.density = T.MathUtils.lerp(0.009, 0.048, travel)
     lights.tick(time, canvas.height * 0.5 * camera.projectionMatrix.elements[5])
     tree.tick(time)
-    house.tick(time)
+    house.tick(time, canvas.height * 0.5 * camera.projectionMatrix.elements[5])
     pool.tick(time)
     boxes.tick(unwrapping || letter.open, dt, camera.position)
     if (indoor) home!.tick(time)

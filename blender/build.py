@@ -73,7 +73,7 @@ def walls():
   if y<4.12:
    box('Oak',(4,y,0),(.17,.274,10),.012)
    if .36<y<3.48:
-    for z,l in [(3.495,3.01),(-3.82,2.36)]:box('Oak',(-4,y,z),(.17,.274,l),.012)
+    for z,l in [(3.495,3.01),(-4.58,.84)]:box('Oak',(-4,y,z),(.17,.274,l),.012)
    else:box('Oak',(-4,y,0),(.17,.274,10),.012)
   w=min(8.1,(6.28-y)*3.6)
   if w>0:
@@ -88,15 +88,15 @@ def walls():
   box('Walnut',(s*3.795,3.96,0),(.246,.31,10),.02)
   box('Walnut',(s*3.82,.116,0),(.21,.224,10),.012)
  box('Walnut',(0,5.994,0),(.27,.31,10),.029)
- for i in range(5):
-  box('Walnut',(-3.88,1.875,-2.67+1.17*i),(.19,3.31,.115),.02)
- for h in [.325,1.33,3.457]:box('Honey',(-3.84,h,-.33),(.245,.124,4.92),.012)
+ for i in range(6):
+  box('Walnut',(-3.88,1.875,-4.16+1.24*i),(.19,3.31,.115),.02)
+ for h in [.325,1.33,3.457]:box('Honey',(-3.84,h,-1.06),(.245,.094,6.39),.012)
  for side in [-1,1]:
   def folds(a,u):
-   return (-3.617+.07*sin(a*7)+.016*cos(a*18),.105+u*3.54,-.33+side*(2.16+.75*(a/pi/2-.5)*(1.34-.61*u)))
+   return (-3.617+.07*sin(a*7)+.016*cos(a*18),.105+u*3.54,-1.06+side*(2.84+.75*(a/pi/2-.5)*(1.34-.61*u)))
   grid('Curtain',folds,92,8,I,False)
- limb('Brass',(-3.61,3.68,-3.1),(-3.61,3.68,2.49),.028,.028,12)
- for x in [-3.01,-2.1,2.1,3.01]:
+ limb('Brass',(-3.61,3.68,-4.33),(-3.61,3.68,2.49),.028,.028,12)
+ for x in [-2.46,2.85]:
   box('Walnut',(x,2.56,-4.419),(.79,1.13,.104),.014)
   box('Parchment',(x,2.56,-4.361),(.68,1.02,.04))
   for s in [-1,1]:
@@ -127,10 +127,20 @@ def hearth():
  box('Walnut',(0,1.99,-3.598),(3.39,.175,.664),.03)
  box('Honey',(0,1.871,-3.655),(3.19,.083,.388),.017)
  box('Slate2',(0,.099,-3.398),(3.37,.201,1.108),.04)
- for j in range(4):
-  limb('Bark',(-.537,.276+j*.048,-3.136+.068*j),(.518,.256+j*.078,-3.134+.068*j),.067,.081,11)
-  limb('Iron',(-.418+j*.267,.187,-3.021),(-.418+j*.267,.411,-3.021),.023,.02,8)
- limb('Iron',(-.558,.259,-3.014),(.558,.259,-3.014),.024,.024,8)
+ # Split billets leaning over an iron grate. Cut ends face the room.
+ for j in range(7):
+  x=(j-3)*.147
+  limb('Iron',(x,.258,-3.54),(x,.258,-2.961),.015,.015,8)
+  limb('Iron',(x,.258,-2.961),(x,.362,-2.946),.016,.012,8)
+ limb('Iron',(-.558,.252,-2.972),(.558,.252,-2.972),.028,.024,8)
+ for j in range(6):
+  x=(j-2.5)*.158
+  end=(x,.342+.039*sin(8*j),-2.991+.056*cos(j*7))
+  tip=(x*.54+.14*cos(4*j),.513+.109*sin(3.6*j),-3.452)
+  limb('Bark',tip,end,.086,.079,9)
+  limb('Hearth',end,(x,end[1],end[2]+.006),.078,.001,9)
+  for k in range(3):
+   egg('Ember',(x+.062*cos(j+k*4),end[1]+.057+.033*k,end[2]-.029*k),(.018,.012,.035),n=6)
  for j in range(7):
   limb('Bark',(-.52,.28+R(0,.1),-3.47+R(-.2,.16)),(.5,.29+R(0,.23),-3.4+R(-.23,.1)),.082,.063,10)
  for i in range(68):
@@ -166,20 +176,22 @@ def furniture():
  global parent,part
  chair(-2.879,-1.813,.58,1)
  chair(3.099,-1.432,-1.29,2)
- box('Carpet',(0,.017,.096),(4.65,.027,3.71),.008)
+ box('Carpet',(-.35,.017,.27),(5.32,.027,4.43),.008)
+ part='Tea'
+ parent=moved((-.394,0,.39))
  for s in [-1,1]:
   for t in [-1,1]:
    spin('Walnut',(.884*s,.045,.445*t+.154),[(0,.063),(.13,.084),(.16,.068),(.33,.055),(.4,.084),(.497,.084)])
  for i in range(6):box('Honey',(0,.563,.155+(i-2.5)*.218),(2.15,.102,.215),.013)
  box('Bark',(0,.641,.14),(1.025,.055,.628),.017)
  for i in range(3):candle(-.341+.179*i,.67,.065,.251-.06*i)
- for i in range(12):egg('Berry' if i%3 else 'Gold',(R(.088,.408),.704,R(-.014,.32)),(.053,)*3,n=8)
- spin('Walnut',(3.018,0,.594),[(0,.414),(.061,.41),(.1,.24),(.24,.107),(.366,.163),(.512,.097),(.675,.22),(.725,.531),(.761,.61),(.806,.61),(.823,.56)],48)
- spin('Brass',(3.343,.827,.424),[(0,.215),(.054,.191),(.075,.129),(.146,.051),(.727,.028),(.873,.116)],32)
- spin('Shade',(3.343,1.504,.424),[(0,.404),(.035,.396),(.352,.208),(.399,.199)],36)
- for h,r in [(1.504,.407),(1.901,.208)]:spin('Brass',(3.343,h,.424),[(0,r),(.016,r)],36)
+ parent=I;part='Lodge'
+ spin('Walnut',(3.018,0,.284),[(0,.414),(.061,.41),(.1,.24),(.24,.107),(.366,.163),(.512,.097),(.675,.22),(.725,.531),(.761,.61),(.806,.61),(.823,.56)],48)
+ spin('Brass',(3.343,.827,.114),[(0,.215),(.054,.191),(.075,.129),(.146,.051),(.727,.028),(.873,.116)],32)
+ spin('Shade',(3.343,1.504,.114),[(0,.404),(.035,.396),(.352,.208),(.399,.199)],36)
+ for h,r in [(1.504,.407),(1.901,.208)]:spin('Brass',(3.343,h,.114),[(0,r),(.016,r)],36)
  part='Keepsake'
- parent=moved((2.81,1.102,.827),(-.065,-.64,0))
+ parent=moved((2.81,1.102,.517),(-.065,-.64,0))
  box('Bark',(0,0,-.044),(.748,.528,.06),.016)
  box('Walnut',(0,-.078,-.144),(.097,.368,.037),.009,(.423,0,0))
  box('Parchment',(0,0,-.015),(.695,.468,.02))
@@ -191,13 +203,12 @@ def furniture():
   for j in range(15):egg('Gold',(s*.35,(j-7)*.029,.028),(.006,)*3,n=6)
   for t in [-1,1]:egg('Gold',(.355*s,.248*t,.026),(.024,.024,.014),n=10)
  parent=I;part='Lodge'
-colors['Carpet']='b65534'
+colors.update(Carpet='b65534',Ember='ff581b')
 def winter_evening():
  global parent,part
  part='Lodge'
  # Reading lights with pleated silk shades and a turned fitting.
- for s in [-1,1]:
-  for z in ([-2.055] if s<0 else [-2.055,.421]):
+ for s,z in [(1,-2.055)]:
    x=s*3.633
    limb('Brass',(3.81*s,2.2,z),(x-s*.18,2.2,z),.035,.029,10)
    x-=s*.18
@@ -225,14 +236,17 @@ def winter_evening():
   limb('White',(x,y,z),(x+.018,y-R(.052,.087),z+R(-.012,.012)),.008,.006,5)
  parent=I
  # Shelf with leather-bound books below the coffee table.
+ part='Tea'
+ table=moved((-.394,0,.39))
+ parent=table
  box('Walnut',(0,.151,.138),(1.79,.045,.874),.009)
  for j in range(3):
-  parent=moved((-.274,.197+j*.059,.327),(0,.08+j*.08,0))
+  parent=table@moved((-.274,.197+j*.059,.327),(0,.08+j*.08,0))
   box('Parchment',(0,0,0),(.52,.042,.321),.004)
   for s in [-1,1]:box('Ruby' if j%2 else 'Pine',(0,s*.025,0),(.536,.009,.343),.004)
   box('Ruby' if j%2 else 'Pine',(0,0,.167),(.535,.053,.014),.006)
   for x in [-.201,.201]:box('Gold',(x,0,.174),(.008,.044,.004))
- parent=I
+ parent=table
  # Two mugs with gilt rims, cocoa and tiny marshmallows.
  for s in [-1,1]:
   x=.759*s;z=.165+s*.102
@@ -247,6 +261,7 @@ def winter_evening():
   for j in range(3):
    a=j*tau/3
    box('White',(x+.047*cos(a),.785,z+.047*sin(a)),(.038,.031,.037),.008,(0,a,.14))
+ parent=I
  # Festive garland and aged brass bells within the wreath.
  part='Hearth'
  for s in [-1,1]:
@@ -315,9 +330,12 @@ def material(name):
  bs.inputs['Base Color'].default_value=col
  if name in ['Brass','Gold','Iron']:
   bs.inputs['Metallic'].default_value=.76;bs.inputs['Roughness'].default_value=.29
- if name in ['Light','Shade','Glass']:
+ if name=='Crystal':
+  bs.inputs['Transmission Weight'].default_value=1
+  bs.inputs['Roughness'].default_value=.086
+ if name in ['Light','Shade','Glass','Ember']:
   bs.inputs['Emission Color'].default_value=col
-  bs.inputs['Emission Strength'].default_value=4 if name=='Light' else 2.3 if name=='Glass' else .72
+  bs.inputs['Emission Strength'].default_value=4 if name in ['Light','Ember'] else 2.3 if name=='Glass' else .72
  m.diffuse_color=col
  return m
 def occlusion(label):
@@ -367,7 +385,7 @@ def finish(label):
    for li in face.loop_indices:
     x,y,z=geo.vertices[geo.loops[li].vertex_index].co
     uv.data[li].uv=((x if axis!=0 else y)*.57,(y if axis==2 else z)*.57)
-  if m in ['Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet','Wool']:geo.materials[0].use_backface_culling=False
+  if m in ['Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet','Wool','Damask']:geo.materials[0].use_backface_culling=False
  occlusion(label)
  dest=root/'private'/(label+'.glb')
  bpy.ops.export_scene.gltf(filepath=str(dest),export_format='GLB',export_apply=True,export_vertex_color='ACTIVE',export_yup=True,export_cameras=False,export_lights=False)
@@ -384,8 +402,8 @@ def preview(label):
  light((3.19,-.44,1.68),(1,.48,.144),119,.29)
  light((0,-.92,3.49),(1,.61,.375),410,1.39)
  cam=bpy.data.cameras.new('Preview');ob=bpy.data.objects.new('Preview',cam);scene.collection.objects.link(ob)
- ob.location=(0,-4.311,1.57);ob.rotation_euler=(Vector((0,2.88,1.67))-ob.location).to_track_quat('-Z','Y').to_euler()
- cam.lens=19;scene.camera=ob
+ ob.location=(.74,-4.59,1.62);ob.rotation_euler=(Vector((.35,2.95,1.61))-ob.location).to_track_quat('-Z','Y').to_euler()
+ cam.lens=22.64;scene.camera=ob
  scene.render.engine='CYCLES';scene.cycles.samples=6;scene.cycles.use_denoising=True
  scene.render.resolution_percentage=100;scene.render.resolution_x=960;scene.render.resolution_y=540
  scene.render.filepath=str(root/'private'/'cycles.png')
@@ -398,6 +416,8 @@ if label=='lodge':
  from nursery import nursery
  walls();hearth();furniture();winter_evening()
  nursery(sys.modules[__name__])
+ from evening import dress
+ dress(sys.modules[__name__])
  finish(label);preview(label)
 elif label=='village':
  sys.path.insert(0,str(root/'blender'))

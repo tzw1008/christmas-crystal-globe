@@ -49,7 +49,7 @@ def nursery(b):
     toy(False)
 
     b.part='Cradle'
-    base=b.moved((1.746,0,.099),(0,-.26,0))
+    base=b.moved((1.923,0,.099),(0,-.26,0))
     b.parent=base
     # Plaited oval mat, with a thin solid backing.
     egg('Flax',(0,.044,.082),(.751,.012,.744),n=36,e=.89)
