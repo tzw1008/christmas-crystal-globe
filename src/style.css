@@ -356,3 +356,71 @@ dialog em {
     width: 44px;
   }
 }
+
+/* Leave room for the salutation and handwritten closing on a phone. */
+dialog:has(.personal) {
+  width: min(508px, 90vw);
+  max-height: 89dvh;
+  transform: none;
+  padding: clamp(23px, 4.5vh, 42px) clamp(14px, 4vw, 42px);
+  background: radial-gradient(ellipse at 50% 41%, #fffcf7 30%, #fae8c8);
+  border-radius: 5px;
+  overscroll-behavior: contain;
+}
+.personal {
+  text-align: left;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+.personal strong {
+  font-size: clamp(37px, 5vh, 48px);
+  color: #8d2922;
+}
+.personal p {
+  margin: clamp(10px, 1.9vh, 20px) 0;
+  font-size: clamp(15px, 1.98vh, 17px);
+  line-height: 1.83;
+  letter-spacing: 0.018em;
+  text-wrap: balance;
+}
+.personal p span {
+  display: inline-block;
+  max-width: 100%;
+}
+@media (max-width: 520px) {
+  .personal p {
+    font-size: clamp(14px, 3.85vw, 16.5px);
+    letter-spacing: 0;
+    line-height: 1.95;
+  }
+  .personal::before {
+    margin-right: 14px;
+    font-size: 13px;
+  }
+}
+.personal em {
+  display: block;
+  text-align: right;
+  font-size: clamp(29px, 4.05vh, 37px);
+  line-height: 1.24;
+  color: #91231c;
+}
+.personal::before {
+  content: '✧　❄　✧';
+  float: right;
+  margin: 11px 18px 0 0;
+  color: #bb8743;
+  font-size: 15px;
+}
+dialog #close:is(:hover, :focus-visible) {
+  color: #ac3825;
+}
+@media (max-height: 650px) {
+  .personal p {
+    line-height: 1.53;
+  }
+  dialog:has(.personal) {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+}

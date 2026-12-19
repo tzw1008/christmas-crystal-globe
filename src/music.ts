@@ -18,30 +18,79 @@ const bars = [
   [43, 50, 59, 69, 0, 74, 0, 71, 0],
   [48, 55, 64, 72, 0, 0, 0, 67, 0],
 ]
+type Recording = { element: HTMLAudioElement; mix: GainNode; home: boolean; failed: boolean }
+
 export class MusicBox {
   private ctx?: AudioContext
   private gain!: GainNode
-  // The offline family build alone may supply a local soundtrack.
-  private track = document.querySelector<HTMLAudioElement>('#family-track')
   private master!: GainNode
-  private startTune = () => {
-    if (!this.enabled || !this.ctx || this.ctx.state === 'closed') return
-    if (this.track) {
-      const current = this.track
-      void current.play().catch(() => {
-        if (current.error || (this.enabled && !document.hidden && current.paused)) this.fallback()
-      })
-    } else if (!this.timer) {
-      this.schedule()
-      this.timer = window.setInterval(this.schedule, 110)
+  private recordings: Recording[] = []
+  private active?: Recording
+  private fadeTimer = 0
+  private connectMusic(a: AudioContext) {
+    for (const id of ['family-track', 'cabin-track']) {
+      const element = document.querySelector<HTMLAudioElement>('#' + id)
+      if (!element) continue
+      const mix = a.createGain()
+      mix.gain.value = 0
+      a.createMediaElementSource(element).connect(mix).connect(this.master)
+      const recording = { element, mix, home: id === 'cabin-track', failed: false }
+      element.onerror = () => this.rejectRecording(recording)
+      this.recordings.push(recording)
     }
   }
-  private fallback = () => {
-    if (!this.track) return
-    this.track.onerror = null
-    this.track.pause()
-    this.track = null
-    this.startTune()
+  private rejectRecording(track: Recording) {
+    track.failed = true
+    track.element.pause()
+    if (this.active === track) this.startTune()
+  }
+  private stopTracks() {
+    clearTimeout(this.fadeTimer)
+    this.active = undefined
+    for (const { element, mix } of this.recordings) {
+      element.pause()
+      mix.gain.cancelScheduledValues(0)
+      mix.gain.value = 0
+    }
+  }
+  private startTune(crossing = 0) {
+    const a = this.ctx
+    if (!this.enabled || !a || a.state === 'closed' || document.hidden) return
+    const available = (home: boolean) => this.recordings.find((r) => r.home === home && !r.failed)
+    const next = (this.cabin && available(true)) || available(false)
+    if (!next) {
+      this.stopTracks()
+      if (!this.timer) {
+        this.schedule()
+        this.timer = window.setInterval(this.schedule, 110)
+      }
+      return
+    }
+    if (next === this.active && !next.element.paused) return
+    clearInterval(this.timer)
+    this.timer = 0
+    clearTimeout(this.fadeTimer)
+    const previous = this.active
+    this.active = next
+    // Start inside the door click gesture, then fade across the threshold.
+    // Keep the outgoing position so it can resume on the return trip.
+    void next.element.play().catch(() => {
+      if (this.active === next && this.enabled && !document.hidden) this.rejectRecording(next)
+    })
+    const fade = previous ? Math.min(1.34, crossing * 0.65) : 0.18
+    const now = a.currentTime
+    const start = now + Math.max(0, crossing * (this.cabin ? 0.66 : 0.34) - fade / 2)
+    for (const track of this.recordings) {
+      const level = track.mix.gain,
+        value = level.value
+      level.cancelScheduledValues(now)
+      level.setValueAtTime(value, now)
+      level.setValueAtTime(value, start)
+      level.linearRampToValueAtTime(track === next ? 0.72 : 0, start + fade)
+    }
+    if (previous && previous !== next) {
+      this.fadeTimer = window.setTimeout(() => previous.element.pause(), 1000 * (start - now + fade) + 45)
+    }
   }
   private next = 0
   private beat = 0
@@ -76,12 +125,14 @@ export class MusicBox {
     this.wind = make(false)
     this.fire = make(true)
   }
-  environment(where: 'desk' | 'snow' | 'home') {
+  environment(where: 'desk' | 'snow' | 'home', crossing = 0) {
+    const wasHome = this.cabin
+    this.cabin = where === 'home'
     if (!this.ctx) return
     const a = this.ctx
     this.wind?.gain.setTargetAtTime(where === 'snow' ? 0.081 : 0, a.currentTime, 0.51)
     this.fire?.gain.setTargetAtTime(where === 'home' ? 0.18 : 0, a.currentTime, 0.53)
-    if (where === 'home' && !this.cabin && this.enabled) {
+    if (this.cabin && !wasHome && this.enabled) {
       const hinge = a.createOscillator(),
         g = a.createGain()
       hinge.frequency.setValueAtTime(196, a.currentTime)
@@ -93,7 +144,7 @@ export class MusicBox {
       hinge.start()
       hinge.stop(a.currentTime + 0.45)
     }
-    this.cabin = where === 'home'
+    if (wasHome !== this.cabin) this.startTune(crossing)
   }
   enabled = false
   volume = 0.43
@@ -147,13 +198,7 @@ export class MusicBox {
       this.gain.gain.value = 1
       this.gain.connect(this.master)
       this.gain.connect(delay).connect(echo).connect(this.master)
-      if (this.track) {
-        // Keep the recording dry. Only the synthesised effects get the echo.
-        const level = a.createGain()
-        level.gain.value = 0.72
-        this.track.onerror = this.fallback
-        a.createMediaElementSource(this.track).connect(level).connect(this.master)
-      }
+      this.connectMusic(a)
       echo.connect(delay)
     }
     clearInterval(this.timer)
@@ -162,7 +207,7 @@ export class MusicBox {
     if (state) {
       void this.ctx!.resume()
       this.startTune()
-    } else this.track?.pause()
+    } else this.stopTracks()
     this.adjust(this.volume)
   }
   adjust(v: number) {
@@ -175,7 +220,7 @@ export class MusicBox {
   }
   pause(hidden: boolean) {
     if (hidden) {
-      this.track?.pause()
+      this.stopTracks()
       void this.ctx?.suspend()
     } else if (this.enabled) {
       void this.ctx?.resume()
@@ -184,13 +229,13 @@ export class MusicBox {
   }
   dispose() {
     this.enabled = false
-    if (this.track) {
-      this.track.onerror = null
-      this.track.pause()
-      this.track.removeAttribute('src')
-      this.track.load()
-      this.track = null
+    this.stopTracks()
+    for (const { element } of this.recordings) {
+      element.onerror = null
+      element.removeAttribute('src')
+      element.load()
     }
+    this.recordings = []
     clearInterval(this.timer)
     void this.ctx?.close()
   }

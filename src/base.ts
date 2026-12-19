@@ -60,10 +60,10 @@ function engraved() {
     c.textAlign = 'center'
     c.shadowColor = '#ffc064'
     c.shadowBlur = 10
-    c.font = '85px "Great Vibes",cursive'
-    c.fillText('JoJo’s Winter', 0, 11, 419)
+    c.font = '79px "Great Vibes",cursive'
+    c.fillText('JoJo’s Christmas', 0, 10, 428)
     c.font = '24px Georgia,serif'
-    c.fillText('C H R I S T M A S   ·   2 0 2 6', 0, 61)
+    c.fillText('✧    2 0 2 6    ✧', 0, 60)
   })
 }
 export function stand() {

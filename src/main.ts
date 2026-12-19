@@ -77,7 +77,7 @@ async function start() {
     tree = christmasTree(world),
     lights = magic(world, mobile),
     man = snowman(world),
-    boxes = presents(world)
+    boxes = presents(world, true)
   tree.g.scale.set(0.985, 0.91, 0.985)
   const proxy = mesh(
     lights.g,
@@ -91,6 +91,8 @@ async function start() {
   // The lantern and the small gaps between parcels belong to the gift pile.
   const giftHit = mesh(boxes.g, new T.BoxGeometry(2.12, 0.31, 0.84), proxy.material, 0, 0.161, 0.011)
   giftHit.castShadow = false
+  const glintHit = mesh(boxes.g, new T.SphereGeometry(0.187, 8, 6), proxy.material, 0.06, 0.526, 0.255)
+  glintHit.castShadow = false
   const places = [
     {
       name: '雪国全景',
@@ -413,7 +415,7 @@ async function start() {
     lastTouch = time
 
     if (inRoom(prior) !== inRoom(index) || toInside !== inside)
-      music.environment(inRoom(index) ? 'home' : toInside ? 'snow' : 'desk')
+      music.environment(inRoom(index) ? 'home' : toInside ? 'snow' : 'desk', duration / 1000)
     if (index === 9) music.chime([79])
     else if (toInside === inside && index !== 6) music.chime(index === 3 ? [76, 79, 84] : [72, 79], 0.17)
     updateUI()
@@ -673,7 +675,7 @@ async function start() {
     tree.tick(time)
     house.tick(time)
     pool.tick(time)
-    boxes.tick(unwrapping || letter.open, dt)
+    boxes.tick(unwrapping || letter.open, dt, camera.position)
     if (indoor) home.tick(time)
     post.render(
       time,

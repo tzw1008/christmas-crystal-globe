@@ -121,7 +121,48 @@ export function snowman(world: T.Scene) {
   batch(g)
   return g
 }
-export function presents(world: T.Scene) {
+// The glint stays attached to the bow, including when the camera orbits.
+function invitation(hero: T.Group) {
+  const map = paint(128, 128, (c) => {
+    c.translate(64, 64)
+    for (let i = 0; i < 4; i++) {
+      c.rotate(PI / 2)
+      c.fillStyle = '#fff4c6'
+      c.beginPath()
+      c.moveTo(0, -63)
+      c.quadraticCurveTo(3, -4, 54, 0)
+      c.lineTo(0, 0)
+      c.fill()
+    }
+  })
+  const halo = glow(hero, 0, 0.525, 0, 0.69, 0.6, '#ffae44')
+  const stars = [
+    [0, 0.537, 0, 0.231],
+    [-0.166, 0.482, 0.145, 0.102],
+    [0.125, 0.641, -0.039, 0.109],
+    [-0.091, 0.738, -0.123, 0.078],
+  ].map(([x, y, z, r]) => {
+    const sprite = glow(hero, x, y, z, r, 1, '#ffe394')
+    sprite.material.map = map
+    sprite.material.color.multiplyScalar(2.25)
+    return { sprite, r, y }
+  })
+  let t = 0
+  return (dt: number, amount: number, distance: number) => {
+    const size = 1 + 0.62 * T.MathUtils.smoothstep(distance, 2.7, 5.2)
+    t += dt
+    const pulse = (phase: number) => Math.pow(0.5 + 0.5 * Math.cos(phase), 4)
+    halo.material.opacity = (0.34 + 0.67 * pulse(2.7 * t)) * (1 - amount)
+    stars.forEach(({ sprite, r, y }, i) => {
+      const brightness = pulse(2.7 * t - i * 1.23)
+      sprite.position.y = y + 0.019 * Math.sin(2 * t + i)
+      sprite.material.rotation = 0.224 * Math.sin(t * 1.7 + i)
+      sprite.material.opacity = (i === 0 ? 0.53 + 0.47 * brightness : brightness) * (1 - amount)
+      sprite.scale.setScalar(r * size * (0.75 + 0.54 * brightness))
+    })
+  }
+}
+export function presents(world: T.Scene, showHint = false) {
   const g = group(world, 1.38, 0.018, 1.53)
   const hero = group(g),
     lid = group(hero),
@@ -164,16 +205,18 @@ export function presents(world: T.Scene) {
   inside.removeFromParent()
   batch(g)
   hero.add(lid, inside)
+  const twinkle = showHint ? invitation(hero) : null
   let amount = 0
   return {
     g,
-    tick(open: boolean, dt: number) {
+    tick(open: boolean, dt: number, eye: T.Vector3) {
       amount = Math.min(1, Math.max(0, amount + (open ? 1 : -1) * dt * 1.7))
       const k = amount * amount * (3 - 2 * amount)
       lid.position.set(0, 0.395 * k, -0.266 * k)
       lid.rotation.set(-0.47 * k, 0.29 * k, -0.37 * k)
       inside.visible = k > 0.015
       shine.material.opacity = k * 1.53
+      twinkle?.(dt, k, eye.distanceTo(g.position))
     },
   }
 }

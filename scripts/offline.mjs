@@ -25,15 +25,43 @@ if (process.argv.includes('--family')) {
   mkdirSync('private', { recursive: true, mode: 0o700 })
   const photo = readFileSync('private/family.jpg')
   let family = html.replace('__PRIVATE_PORTRAIT__', 'data:image/jpeg;base64,' + photo.toString('base64'))
-  const tracks = readdirSync('private').filter((n) => /^music\.(mp3|m4a)$/i.test(n))
-  if (tracks.length > 1) throw Error('Keep just one soundtrack in private/')
-  if (tracks.length) {
+  const local = readdirSync('private')
+  if (local.includes('letter.txt')) {
+    const paragraphs = readFileSync('private/letter.txt', 'utf8')
+      .trim()
+      .replaceAll('\r', '')
+      .split(/\n\s*\n/)
+    if (paragraphs.length < 3) throw Error('Letter needs a greeting, body and closing')
+    const markup = paragraphs
+      .map((part, i) => {
+        const tag = i === 0 ? 'strong' : i === paragraphs.length - 1 ? 'em' : 'p'
+        const lines = part
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replace(/[^，\n]+，?/g, (phrase) => (tag === 'p' ? '<span>' + phrase + '</span>' : phrase))
+          .replaceAll('\n', '<br>')
+        return '<' + tag + '>' + lines + '</' + tag + '>'
+      })
+      .join('\n')
+    family = family.replace(
+      /<article id="message">[\s\S]*?<\/article>/,
+      () => '<article id="message" class="personal">' + markup + '</article>',
+    )
+  }
+  for (const [stem, id] of [
+    ['music', 'family-track'],
+    ['cabin', 'cabin-track'],
+  ]) {
+    const tracks = local.filter((n) => n.toLowerCase() === stem + '.mp3' || n.toLowerCase() === stem + '.m4a')
+    if (tracks.length > 1) throw Error('Keep only one recording for ' + stem)
+    if (!tracks.length) continue
     const name = tracks[0]
     const mime = name.toLowerCase().endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4'
     const src = 'data:' + mime + ';base64,' + readFileSync('private/' + name).toString('base64')
     family = family.replace(
       '</body>',
-      '<audio id="family-track" preload="none" loop src="' + src + '"></audio></body>',
+      () => '<audio id="' + id + '" preload="none" loop src="' + src + '"></audio></body>',
     )
   }
   writeFileSync('private/JoJos-Winter.html', family, { mode: 0o600 })
