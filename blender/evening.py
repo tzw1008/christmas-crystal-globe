@@ -70,18 +70,33 @@ def dress(b):
         egg('Biscuit',(x,.668,z),(.071,.025,.072),(.09,0,.11),14,.73)
         for j in range(5):
             egg('Bark' if i%2 else 'Icing',(x+.043*cos(j*1.25),.691,z+.043*sin(j*1.25)),(.008,.006,.008),n=6)
-    # A second tiny snow globe with pitched roof, lit windows and firs.
-    b.parent=b.parent@b.moved((.256,.697,.128))
-    spin('Walnut',(0,0,0),[(0,0),(.005,.146),(.021,.154),(.049,.131),(.063,.139),(.063,0)],32)
-    b.cyl('Brass',(0,.048,0),.142,.012,32)
-    egg('Snow',(0,.062,0),(.137,.032,.137),n=18)
-    egg('Crystal',(0,.193,0),(.188,)*3,n=32)
-    box('Oak',(0,.127,0),(.11,.079,.085))
+    # Isolate the desk globe so the web renderer can share the full-size
+    # stand and project the actual snow scene onto this glass cap.
+    b.part='TableGlobe'
+    b.parent=b.parent@b.moved((.256,.697,.128),(0,.21,0))
+    spin('Walnut',(0,0,0),[(0,0),(.003,.213),(.012,.213),(.018,.209),(.073,.193),(.088,.19),(.088,0)],64)
+    for y,r in [(.012,.214),(.067,.199),(.086,.197)]:
+        b.cyl('Brass',(0,y,0),r,.005,64)
+    b.cyl('Ruby',(0,.076,0),.196,.014,64)
     for s in [-1,1]:
-        box('Snow',(s*.031,.186,0),(.093,.016,.119),.003,(0,0,-s*.71))
-        box('Light',(s*.03,.135,.044),(.019,.027,.005))
-        for j in range(3):
-            spin('Pine',(s*.095,.083+.032*j,-.024),[(0,.034-.005*j),(.08,0)],9)
+        egg('Velvet',(.126+s*.029,.069,.158-s*.023),(.039,.024,.014),(0,.68,.24*s),14,.64)
+        limb('Ruby',(.126,.066,.16),(.136+s*.031,.023,.172-s*.021),.009,.014)
+    egg('Gold',(.133,.071,.174),(.012,.015,.012))
+    egg('Snow',(0,.087,0),(.193,.018,.193),n=24)
+    def dome(a,u):
+        angle=2.10*(1-u)
+        return .217*sin(angle)*sin(a),.193+.217*cos(angle),.217*sin(angle)*cos(a)
+    grid('Crystal',dome,72,32)
+    box('Oak',(-.068,.131,-.02),(.11,.079,.085))
+    for s in [-1,1]:
+        box('Snow',(-.068+s*.031,.187,-.02),(.093,.016,.119),.003,(0,0,-s*.71))
+        box('Light',(-.068+s*.03,.135,.024),(.019,.027,.005))
+    for j in range(4):
+        spin('Pine',(.066,.1+.032*j,.01),[(0,.057-.01*j),(.085,0)],12)
+        for k in range(7):
+            a=tau*k/7+j
+            egg('Light',(.066+(.054-.01*j)*sin(a),.106+.032*j,.01+(.054-.01*j)*cos(a)),(.004,)*3,n=6)
+    egg('Gold',(.066,.286,.01),(.013,)*3)
     b.parent=b.I
     # Willow blanket basket with coiled rim, ears and hand-stitched face.
     b.part='Basket'

@@ -1,3 +1,4 @@
+import { tableGlobe } from './tableGlobe'
 import * as T from 'three'
 import { snowfield } from './field'
 import { load } from './models'
@@ -295,10 +296,17 @@ export async function installExterior(world: T.Scene, house: T.Group, pedestal: 
     else world.add(item)
   }
 }
-export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) {
+export async function cabin(
+  exterior: T.Scene,
+  sky: T.Object3D,
+  small: boolean,
+  pedestal: T.Scene,
+  inset: T.Texture,
+) {
   const room = new T.Scene(),
     asset = await load('lodge.glb.gz')
   room.add(asset, sky.clone())
+  const globe = tableGlobe(room, asset, pedestal, inset)
   room.environment = exterior.environment
   room.environmentIntensity = 0.155
   const wood = textile('wood'),
@@ -337,18 +345,6 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     if (['Linen', 'Curtain', 'Velvet', 'Wool', 'Plush', 'Flax'].includes(m.name)) {
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
-    }
-    if (m.name === 'Crystal') {
-      a.material = new T.MeshPhysicalMaterial({
-        color: '#d9efff',
-        roughness: 0.09,
-        clearcoat: 1,
-        transparent: true,
-        opacity: 0.16,
-        depthWrite: false,
-        envMapIntensity: 1.45,
-      })
-      a.castShadow = false
     }
     if (m.name === 'Maple') m.color.multiplyScalar(1.47)
     if (m.name === 'Wool') m.color.multiplyScalar(1.27)
@@ -555,6 +551,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   return {
     room,
     keepsake,
+    globe: globe.body,
     cradle,
     stone,
     view,
@@ -570,6 +567,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
       photo = next
     },
     tick(t: number) {
+      globe.tick(t)
       mobile.rotation.y = 0.208 * Math.sin(t * 0.44)
       mobile.rotation.z = 0.039 * Math.sin(t * 0.68)
       nightlight.intensity = 0.39 + 0.052 * Math.sin(t * 1.2)

@@ -1,6 +1,8 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 export async function load(path: string) {
+  // A previous Pages deployment merged the tea tray and the globe.
+  if (path.endsWith('.glb.gz') && path.startsWith('lodge.')) path += '?table=1'
   const result = await fetch(path).catch(() => fetch(path, { cache: 'reload' }))
   if (!result.ok) throw Error('Model unavailable: ' + result.status)
   let bytes = await result.arrayBuffer()

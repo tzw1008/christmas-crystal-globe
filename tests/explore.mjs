@@ -169,6 +169,26 @@ async function exercise(phone) {
           await p.click('#reset')
           await check('小屋全景')
         }
+        // The desk globe exits directly. Only a separate user tap re-enters.
+        await tap(...(phone ? [154, 463] : [521, 545]))
+        await state('outside')
+        await p.waitForTimeout(750)
+        assert.equal(await p.getAttribute('body', 'data-mode'), 'outside')
+        assert.ok(await p.locator('#enter').isVisible())
+        if (locked)
+          await p.waitForFunction(
+            () =>
+              document.querySelector('#cabin-track').paused &&
+              !document.querySelector('#family-track').paused,
+          )
+        await screenshot('table-exit')
+        console.log('table globe exit and idle ok')
+        await p.click('#enter')
+        await check('雪国全景')
+        await tap(x, y)
+        await check(names[0])
+        await p.click('#view')
+        await check('小屋全景')
         await p.click('#exit')
         await check(names[0])
         if (locked)

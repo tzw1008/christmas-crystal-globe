@@ -1,3 +1,4 @@
+import { approach, tableCenter } from './tableGlobe'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { V, clamp, PI, mesh } from './craft'
@@ -165,7 +166,7 @@ async function start() {
   let preparing: Promise<Home> | undefined
   let disposed = false
   function prepareHome() {
-    return (preparing ??= cabin(world, post.dome, mobile)
+    return (preparing ??= cabin(world, post.dome, mobile, post.pedestal, post.inset)
       .then((result) => {
         if (disposed) {
           releaseScene(result.room)
@@ -378,12 +379,17 @@ async function start() {
     if (selected === 3) el('hint').textContent = '再点星光树，看星光散开又聚拢'
     if (inRoom(selected)) {
       el('hint').textContent =
-        selected === 6 ? '轻点摇篮、壁炉、落地窗或相框' : selected === 9 ? '' : '拖动观察 · 返回小屋全景'
+        selected === 6
+          ? '轻点景物靠近 · 点茶几上的水晶球回到球外'
+          : selected === 9
+            ? ''
+            : '拖动观察 · 返回小屋全景'
       el('reset').textContent = selected === 6 ? '复位' : '返回'
     }
     canvas.style.cursor = inside ? 'grab' : 'pointer'
   }
-  let unwrapping = false
+  let unwrapping = false,
+    matched = false
   function go(toInside: boolean, index = 0) {
     if (moving || unwrapping || door?.dialog.open) return
     if (toInside && !inside && !preparing)
@@ -439,6 +445,11 @@ async function start() {
     from = travel
     duration = reduced ? 400 : inside === toInside ? 1320 : toInside ? 4300 : 2850
     if (inRoom(prior) !== inRoom(selected)) duration = reduced ? 520 : 2840
+    if (!toInside && inRoom(prior)) {
+      matched = false
+      duration = reduced ? 380 : 2380
+      music.chime([79, 83, 86], 0.16)
+    }
     oldPos.copy(camera.position)
     oldLook.copy(target)
     oldFov = camera.fov
@@ -482,6 +493,7 @@ async function start() {
   }
   el('next').onclick = () => step(1)
   el('previous').onclick = () => step(-1)
+  const tableExit = places.length
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
   function pick(x: number, y: number) {
@@ -505,6 +517,16 @@ async function start() {
       }
     })
     if (inRoom(selected)) {
+      // The miniature is an exit action, never a stop in the sightseeing carousel.
+      const point = tableCenter.clone().project(camera)
+      if (Math.abs(point.z) < 1 && Math.abs(point.x) < 1.35 && Math.abs(point.y) < 1.35) {
+        const hit = ray.intersectObject(home!.globe)[0]
+        if (hit && hit.distance < nearest) return tableExit
+        const dx = (pointer.x - point.x) * innerWidth * 0.5
+        const dy = (pointer.y - point.y) * innerHeight * 0.5
+        if (mobile && Math.hypot(dx, dy) < 23 && camera.position.distanceTo(tableCenter) < nearest)
+          return tableExit
+      }
       const screen = V(2.81, 1.102, 0.517).project(camera)
       if (
         index < 0 &&
@@ -603,7 +625,8 @@ async function start() {
     canvas.style.cursor = 'grab'
     if (moved < 7 && !moving && !touches.size) {
       const i = pick(e.clientX, e.clientY)
-      if (i >= 0) go(true, i)
+      if (i === tableExit) go(false)
+      else if (i >= 0) go(true, i)
     }
   }
   canvas.onlostpointercapture = (e) => touches.delete(e.pointerId)
@@ -665,6 +688,10 @@ async function start() {
       .multiplyScalar(outsideDistance)
       .add(center)
     const pose = position(selected)
+    const leavingTable = moving && !destination && inRoom(prior)
+    let shift = 0,
+      freeze = false,
+      dissolve = 0
     let indoor = inRoom(selected),
       threshold = 0
     house.hinge.rotation.y = 0
@@ -680,7 +707,37 @@ async function start() {
       camera.position.lerpVectors(oldPos, end, k)
       target.lerpVectors(oldLook, aim, k)
       aperture = T.MathUtils.lerp(oldA, selected === 3 ? 0.32 : selected ? 0.976 : 0.27, k)
-      if (inRoom(prior) !== inRoom(selected)) {
+      if (leavingTable) {
+        // Match the little globe's radius, orientation and off-centre framing
+        // to the opening shot, then let the two surroundings crossfade.
+        const cut = reduced ? 0 : 0.69
+        travel = 0
+        aperture = 0
+        if (!matched && u < 1) {
+          indoor = true
+          const amount = reduced ? 0 : T.MathUtils.smoothstep(u, 0, cut)
+          const factor = oldPos.distanceTo(tableCenter) / approach.length()
+          const dolly = factor > 1.01 ? (factor - factor ** (1 - amount)) / (factor - 1) : amount
+          camera.position.lerpVectors(oldPos, tableCenter.clone().add(approach), dolly)
+          // Aim independently from the dolly so a long focus distance
+          // cannot drag the little globe sideways as we approach.
+          const direction = tableCenter.clone().sub(camera.position).normalize()
+          target
+            .subVectors(oldLook, oldPos)
+            .normalize()
+            .lerp(direction, reduced ? 0 : T.MathUtils.smoothstep(u, 0, cut * 0.84))
+            .add(camera.position)
+          camera.fov = T.MathUtils.lerp(oldFov, outsideFov(), amount)
+          shift = 0.088 * amount
+          if (u >= cut) matched = freeze = true
+        } else {
+          indoor = false
+          camera.position.copy(outside)
+          target.copy(center)
+          camera.fov = outsideFov()
+          dissolve = 1 - T.MathUtils.smoothstep(u, cut, 1)
+        }
+      } else if (inRoom(prior) !== inRoom(selected)) {
         const entering = inRoom(selected),
           s = entering ? u : 1 - u
         indoor = s >= 0.66
@@ -712,10 +769,16 @@ async function start() {
     }
     camera.lookAt(target)
     camera.updateProjectionMatrix()
+    if (shift) {
+      camera.projectionMatrix.elements[9] = -shift
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+    }
     camera.updateMatrixWorld()
     const d = camera.position.distanceTo(center)
     const flash =
-      moving && from !== +destination ? Math.exp(-Math.pow((d - 7.45) / 1.15, 2)) * (reduced ? 0.1 : 1) : 0
+      moving && !leavingTable && from !== +destination
+        ? Math.exp(-Math.pow((d - 7.45) / 1.15, 2)) * (reduced ? 0.1 : 1)
+        : 0
     if (flash > 0.46 && !crossing) {
       music.chime([79, 83, 86, 91], 0.095)
       crossing = true
@@ -738,6 +801,8 @@ async function start() {
       indoor ? 0 : aperture,
       indoor ? home!.room : world,
       threshold,
+      freeze,
+      dissolve,
     )
     moon.shadow.autoUpdate = false
     frames++

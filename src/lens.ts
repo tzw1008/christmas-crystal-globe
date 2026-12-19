@@ -34,7 +34,9 @@ void main(){
 const compose = `
 varying vec2 v;
 uniform sampler2D world,depth,base,room,bloom;
-uniform float threshold;
+uniform float threshold, dissolve;
+uniform sampler2D previous;
+uniform bool miniature;
 uniform float time,aspect,radius,outer,flash,zoom,focus,aperture;
 uniform vec2 px;
 float sat(float x){return clamp(x,0.,1.);}
@@ -76,6 +78,8 @@ float pane(vec2 p,float angle,float extent,float width,float center) {
 }
 void main(){
  vec2 loc=v-vec2(0.,.044*outer*(1.-smoothstep(.38,.5,radius)));
+ // Project the opening snow scene into a square, without the desk or stand.
+ if(miniature) loc=.5+(v-.5)*2.*radius/vec2(aspect,1.);
  vec2 q=(loc-.5)*vec2(aspect,1.);
  vec2 p=q/radius;
  float r=length(p),r2=min(r*r,1.);
@@ -118,13 +122,19 @@ void main(){
   highlights+=vec3(.54,.63,.88)*(.064*pane(k,2.27,.32,.012,.806)+.076*pane(k,.69,.23,.009,.812));
   c=mix(c,env*1.24+vec3(.043,.078,.148),fresnel*.86*outer);
   c+=outer*(highlights+rim*(mix(amber,silver,sat(p.y+.48))+.79*env)+env*(.027+.32*r2*r2));
+  if(miniature){gl_FragColor=vec4(c,1.);return;}
   vec4 b=texture2D(base,loc);
   c=mix(desk,c,1.-smoothstep(.997,1.004,r));
   c=mix(c,b.rgb,b.a);
  }else c=village(v,(v-.5)*.018*flash);
  c+=vec3(.49,.66,1.)*flash*(.112+dot(q,q)*1.7);
  c*=1.-.34*smoothstep(.2,.795,length(v-.5));
- gl_FragColor=vec4(mix(tonemap(c*.88),vec3(1.,.765,.42),threshold),1.);
+ vec3 result=mix(tonemap(c*.88),vec3(1.,.765,.42),threshold);
+ if(dissolve>0.){
+   float halo=exp(-5.*abs(r-1.))*dissolve*(1.-dissolve);
+   result=mix(result,texture2D(previous,v).rgb,dissolve)+halo*vec3(.44,.33,.16);
+ }
+ gl_FragColor=vec4(result,1.);
  #include <colorspace_fragment>
 }`
 async function texture(path: string, color: string) {
@@ -174,7 +184,16 @@ export async function lens(
     ping = target(false),
     pong = target(false)
   image.depthTexture = new T.DepthTexture(1, 1)
+  const inset = target(false)
+  inset.setSize(small ? 384 : 704, small ? 384 : 704)
+  inset.texture.generateMipmaps = true
+  inset.texture.minFilter = T.LinearMipmapLinearFilter
+  let insetReady = false
+  let still: T.WebGLRenderTarget | undefined
   const uniforms = {
+    miniature: { value: false },
+    previous: { value: null as T.Texture | null },
+    dissolve: { value: 0 },
     threshold: { value: 0 },
     room: { value: room },
     world: { value: image.texture },
@@ -203,6 +222,7 @@ export async function lens(
   return {
     pedestal,
     dome,
+    inset: inset.texture,
     resize(w: number, h: number) {
       cached = ''
       image.setSize(w, h)
@@ -222,9 +242,17 @@ export async function lens(
       aperture: number,
       active = world,
       threshold = 0,
+      freeze = false,
+      dissolve = 0,
     ) {
       const u = uniforms
       outside.value = outer
+      u.previous.value = dissolve > 0 && still ? still.texture : null
+      u.dissolve.value = u.previous.value ? dissolve : 0
+      if (still && !dissolve) {
+        still.dispose()
+        still = undefined
+      }
       u.time.value = t
       u.threshold.value = threshold
       u.flash.value = flash
@@ -259,11 +287,26 @@ export async function lens(
       renderer.setRenderTarget(pong)
       renderer.render(scene, ortho)
       screen.material = composite
+      // One extra composite pass from the opening frame. No second world render.
+      if (!insetReady && outer === 1) {
+        u.miniature.value = true
+        renderer.setRenderTarget(inset)
+        renderer.render(scene, ortho)
+        u.miniature.value = false
+        insetReady = true
+      }
+      if (freeze) {
+        still = new T.WebGLRenderTarget(image.width, image.height, { depthBuffer: false })
+        renderer.setRenderTarget(still)
+        renderer.render(scene, ortho)
+      }
       renderer.setRenderTarget(null)
       renderer.render(scene, ortho)
     },
     dispose() {
-      for (const a of [image, base, ping, pong, room, alps, screen.geometry, composite, diffuse]) a.dispose()
+      still?.dispose()
+      for (const a of [inset, image, base, ping, pong, room, alps, screen.geometry, composite, diffuse])
+        a.dispose()
       return pedestal
     },
   }
