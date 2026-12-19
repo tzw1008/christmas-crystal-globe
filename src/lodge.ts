@@ -259,6 +259,11 @@ export async function installExterior(world: T.Scene, house: T.Group, pedestal: 
         m.color.multiplyScalar(m.name === 'Stucco' ? 1.52 : 1.17)
       }
       if (m.name === 'Field') snowfield(item)
+      if (m.name === 'Basalt' || m.name === 'Granite') {
+        m.map = m.bumpMap = stone
+        m.bumpScale = 0.023
+        m.roughness = 0.39
+      }
       if (item.name.startsWith('Chalet')) item.castShadow = true
     }
     if (item.name.startsWith('Pedestal')) pedestal.getObjectByName('Body')!.add(item)
@@ -279,18 +284,22 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     rug = textile('Carpet'),
     fabric = textile('weave')
   const keepsake = group(room),
+    cradle = group(room),
+    mobile = group(cradle, 1.746, 1.952, 0.099),
     stone = group(room)
   const materials = new Set<T.MeshStandardMaterial>()
   for (const a of [...asset.children]) {
     if (!(a instanceof T.Mesh)) continue
     if (a.name.startsWith('Keepsake')) keepsake.add(a)
     if (a.name.startsWith('Hearth')) stone.add(a)
+    if (a.name.startsWith('Cradle')) cradle.add(a)
+    if (a.name.startsWith('Mobile')) mobile.attach(a)
     const m = a.material as T.MeshStandardMaterial
     a.receiveShadow = true
     a.castShadow = true
     if (materials.has(m)) continue
     materials.add(m)
-    if (['Oak', 'Walnut', 'Bark', 'Honey'].includes(m.name)) {
+    if (['Oak', 'Walnut', 'Bark', 'Honey', 'Maple'].includes(m.name)) {
       m.map = wood
       m.bumpMap = wood
       m.bumpScale = 0.003
@@ -300,10 +309,12 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
       m.bumpScale = 0.027
       m.color.multiplyScalar(1.76)
     }
-    if (['Linen', 'Curtain', 'Velvet'].includes(m.name)) {
+    if (['Linen', 'Curtain', 'Velvet', 'Wool', 'Plush', 'Flax'].includes(m.name)) {
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
     }
+    if (m.name === 'Maple') m.color.multiplyScalar(1.47)
+    if (m.name === 'Wool') m.color.multiplyScalar(1.27)
     if (m.name === 'Shade') m.emissiveIntensity = 1.14
     if (m.name === 'Plaid') {
       m.color.set('#fff7ec')
@@ -439,6 +450,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     [3.02, -1.43, 2.43, 4.5],
     [2.03, -2.69, 2.96, 2.5],
     [3.02, 0.61, 1.71, 1.28],
+    [1.746, 0.099, 1.88, 1.83],
     [0, -3.34, 5.4, 1.95],
   ]) {
     const spot = mesh(room, new T.PlaneGeometry(w, d), ao, x, 0.034, z)
@@ -446,6 +458,7 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
     spot.castShadow = false
   }
   lamp(room, 0, 2.56, -2.913, 0.735, 2.63, '#ffbd71')
+  const nightlight = lamp(cradle, 1.746, 1.484, 0.099, 0.42, 1.51, '#ffbf74')
   const flames = fire(room)
   const view = group(room)
   const pane = box(
@@ -469,11 +482,15 @@ export async function cabin(exterior: T.Scene, sky: T.Object3D, small: boolean) 
   return {
     room,
     keepsake,
+    cradle,
     stone,
     view,
     tree: tree.g,
     photo,
     tick(t: number) {
+      mobile.rotation.y = 0.208 * Math.sin(t * 0.44)
+      mobile.rotation.z = 0.039 * Math.sin(t * 0.68)
+      nightlight.intensity = 0.39 + 0.052 * Math.sin(t * 1.2)
       flames(t)
       tree.tick(t)
       const p = flakes.attributes.position

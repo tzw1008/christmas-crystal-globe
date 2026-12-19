@@ -223,13 +223,22 @@ def village(b):
         edge=d+.046*sin(7*x+z)+.025*sin(5*z+13*x)+.029*cos(16*z)
         if edge<.82: return -.139
         r=hypot(x,z)
-        und=.064*sin(2.3*x-z)*cos(3.1*z+x)+.058*cos(4.1*x+1.84*z)+.035*sin(6*z-3*x)
-        und+=.014*cos(14*x+2*z)*sin(13*z-x)+.012*sin(20*x+12*z)+R(-.014,.014)
+        # Broad drift crests with fine wind striations. Avoid vertex jitter:
+        # at grazing angles even a centimetre of white noise breaks the silhouette.
+        wind=z+.23*sin(x*2.3)+.09*cos(x*3.4-z)
+        und=.049*sin(2.3*x-z)*cos(2.3*z+x)+.039*cos(3.1*x+1.84*z)+.022*sin(5*z-2*x)
+        und+=.008*cos(9*x+2*z)*sin(7*z-x)+.006*sin(17*wind+3*x)
+        und+=.048*sin(5*wind+x)*smooth(2.85,5,r)
         pathDist=abs(x-path(z))
         road=smooth(.217,.665,pathDist)
         h=.022+und*(.292+.758*road)+road*(.059+.038*cos(3*x+z))
         h+=.026*exp(-((pathDist-.536)/.201)**2)
         h+=smooth(4.27,8.73,r)*(.463+.29*sin(x*1.84+z*.963)+und)
+        # Drifts behind the fence and two softly turned banks framing the path.
+        for cx,cz,w,l,high in [(-3.13,3.64,1.27,.46,.19),(-1.63,4.21,1.1,.51,.115),
+                                (-.13,3.22,.43,.91,.117),(-2.65,.08,.73,.39,.144),
+                                (2.83,.83,.84,.63,.143),(1.88,5.34,1.57,.46,.14)]:
+            h+=high*exp(-((x-cx)/w)**2-((z-cz)/l)**2)
         h+=.134*exp(-((x+2.5)**2/.983+(z-.84)**2/.173))
         h*=.16+.84*smooth(.234,1.03,hypot(x+1.712,z-2.646))
         h*=.12+.88*smooth(.57,1.297,hypot((x-1.38)*.683,(z-1.68)*1.29))
@@ -239,9 +248,9 @@ def village(b):
             if abs(dz)>.25: continue
             dx=x-path(z)-.102*(-1)**j
             k=(dx/.074)**2+(dz/.138)**2
-            h+=.021*exp(-((k-1.4)/.89)**2)-.082*exp(-k*k)
-        h+=.154*exp(-((edge-1.052)/.138)**2)
-        return -.121+(h+.121)*smooth(.829,.98,edge)
+            h+=.009*exp(-((k-1.7)/1.23)**2)-.048*exp(-k*1.24)
+        h+=.107*exp(-((edge-1.077)/.201)**2)
+        return -.121+(h+.121)*smooth(.77,1.017,edge)
     # Most vertices are reserved for the first six metres around the visitor.
     xs=[-26,-15,-11,-9,-8,-7.5,-7]+[i*.056 for i in range(-117,118)]+[7,7.5,8,9,11,15,26]
     zs=[-26,-17,-12,-9,-8,-7,-6,-5.5]+[i*.052 for i in range(-94,125)]+[7,8,11,17,26]
@@ -253,12 +262,58 @@ def village(b):
                 d=len(vs)-1;a=d-1-len(xs)
                 fs.append((a,d-1,d,a+1))
     b.put('Field',vs,fs,0,True)
+    # A continuous rolled lip following the waterline. The scalloped underside
+    # reaches the water, even where the gridded field slopes beneath it.
+    def rim(a,u):
+        t=tau*u
+        wave=.031*sin(7*t+.45)+.021*cos(13*t)+.016*sin(23*t)
+        scallop=(.5+.5*cos(42*t+2.4*sin(9*t)+.62*cos(17*t)))**2
+        r=.994+wave+(.099+.017*sin(31*t)+.026*scallop)*sin(a)
+        y=.079+.024*sin(14*t)+.015*sin(29*t)+(.139+.026*cos(11*t))*cos(a)
+        y-=.038*scallop*max(0,-sin(a))
+        return 2.151+1.919*r*cos(t),y,3.677+1.233*r*sin(t)
+    # Surface normals point toward the water on the inner wall.
+    b.grid('Field',lambda a,u:rim(-a,u),14,312)
     b.part='Bank'
-    for x,z,r in [(3.6,2.841,.319),(3.772,2.941,.201),(.51,3.12,.186),(.339,3.242,.134),
-                  (4.021,3.21,.21),(-3.73,1.183,.221),(3.156,2.56,.126),(-2.719,3.255,.199)]:
-        egg(rock(),(x,.064,z),(r,r*.82,r*.97),(0,R(0,pi),.121),10,.74)
-        egg('Snow',(x,.094+.521*r,z),(r*.924,.43*r,r*.872),(.114,0,-.136),12,.81)
+    b.colors.update(Basalt='434658',Granite='635965',Ice='b6d5e7')
+    def boulder(x,z,r):
+        phase=R(0,tau)
+        def surface(a,u,cap):
+            lat=(-.036+.536*u if cap else u-.5)*pi
+            d=cos(lat)*(1+.071*sin(3*a+phase)+.038*sin(5*a-lat)+.032*cos(7*a+phase+lat))
+            y=.78*sin(lat)+.126*sin(a+phase)*d
+            if cap:
+                d*=.96
+                y=.43+.549*y+.083*cos(a*4+phase)*d
+                if u==0: d*=.66;y-=.22
+            return x+r*d*sin(a),.012+r*y,z+r*d*.79*cos(a)
+        b.grid(rng.choice(['Basalt','Granite']),lambda a,u:surface(a,u,False),16,9)
+        if r>.082: b.grid('Snow',lambda a,u:surface(a,u,True),18,8)
+    for x,z,r in [(3.27,2.793,.324),(3.61,2.994,.198),(.643,3.11,.237),(.45,3.296,.144),
+                  (3.938,3.411,.265),(1.49,2.609,.124),(2.94,2.748,.089),(.88,4.464,.27),
+                  (2.84,4.706,.285),(-3.73,1.183,.221),(-2.719,3.255,.199)]:
+        boulder(x,z,r)
+        for k in range(4):
+            t=R(0,tau)
+            boulder(x+cos(t)*r*1.05,z+sin(t)*r*.91,r*R(.17,.39))
+    for i in range(34):
+        t=R(0,tau)
+        d=R(.762,.909)
+        r=R(.009,.055)
+        egg('Ice',(2.151+1.919*d*cos(t),.03,3.677+1.233*d*sin(t)),(r,.006,r*.626),(0,t,0),6)
 
+    # The rails stay in Three. The blanket over them is modelled at their
+    # exact rotation, with exposed ends and little melt droplets.
+    for side,x,z in [(-1,-2.69,3.376),(1,4.66,2.14)]:
+        b.parent=b.moved((x,0,z),(0,side*.173,0))
+        for h in [.24,.51]:
+            snow_roll(lambda t:((t-.5)*2.184,h+.067+.012*sin(t*19),.027),.084,.054,52)
+        for i in [-1,0,1]:
+            egg('Snow',(i*.89,.712,0),(.098,.067,.107),(.095,0,R(-.18,.18)),16,.84)
+        for j in range(9):
+            xx=R(-.97,.97)
+            limb('Melt',(xx,.58,.088),(xx,.54-R(.023,.114),.096),.012,.002)
+    b.parent=b.I
     # Lanterns half buried in the powder under the lower branches.
     for x,y,z in [(.36,.078,1.672),(1.653,.043,2.098),(2.636,.087,1.544)]:
         box('Iron',(x,y,z),(.155,.023,.155),.005)

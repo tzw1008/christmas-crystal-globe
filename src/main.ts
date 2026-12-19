@@ -16,10 +16,14 @@ const canvas = document.querySelector('canvas')!,
 const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 760
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const music = new MusicBox()
+const poolView = 12
+const inRoom = (i: number) => i >= 6 && i < poolView
+const snowViews = [1, 2, 3, 4, 5, poolView]
+const roomViews = [7, 8, 9, 10, 11]
 function sound(enabled: boolean) {
   music.set(enabled)
   if (enabled && document.body.dataset.mode === 'inside')
-    music.environment(Number(document.body.dataset.scene) >= 6 ? 'home' : 'snow')
+    music.environment(inRoom(Number(document.body.dataset.scene)) ? 'home' : 'snow')
   el('sound').setAttribute('aria-pressed', String(music.enabled))
   el('sound').setAttribute('aria-label', music.enabled ? '关闭音乐' : '开启音乐')
 }
@@ -59,6 +63,7 @@ async function start() {
   moon.castShadow = true
   moon.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
   Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 24 })
+  moon.shadow.intensity = 0.63
   moon.shadow.normalBias = 0.018
   moon.shadow.bias = -0.00034
   world.add(moon, new T.HemisphereLight('#a6bcf6', '#9091bd', 0.64))
@@ -83,6 +88,9 @@ async function start() {
     0,
   )
   proxy.castShadow = false
+  // The lantern and the small gaps between parcels belong to the gift pile.
+  const giftHit = mesh(boxes.g, new T.BoxGeometry(2.12, 0.31, 0.84), proxy.material, 0, 0.161, 0.011)
+  giftHit.castShadow = false
   const places = [
     {
       name: '雪国全景',
@@ -201,6 +209,26 @@ async function start() {
       width: 2.94,
       group: home.tree,
     },
+    {
+      name: '小花生的摇篮',
+      target: V(1.746, 0.808, 0.099),
+      angle: -0.32,
+      lift: 0.235,
+      distance: 2.29,
+      span: 2.99,
+      width: 2.02,
+      group: home.cradle,
+    },
+    {
+      name: '星光池塘',
+      target: V(2.08, 0.24, 3.49),
+      angle: -0.36,
+      lift: 0.36,
+      distance: 2.86,
+      span: 2.74,
+      width: 3.84,
+      group: pool.shore,
+    },
   )
   const fullscreen = el('fullscreen')
   if (document.fullscreenEnabled) {
@@ -274,7 +302,7 @@ async function start() {
           d,
         ),
       )
-    if (i >= 6) {
+    if (inRoom(i)) {
       if (i === 6) {
         eye.set(0, 1.6, 4.37)
         const aim = o.target.clone().add(V(-az * 7.6, elv * 5, 0))
@@ -293,6 +321,7 @@ async function start() {
     eye.z = Math.max(eye.z, 2.52)
     if (eye.distanceTo(center) > 6.84) eye.sub(center).setLength(6.84).add(center)
     if (Math.hypot(eye.x + 1.712, eye.z - 2.646) < 0.69) eye.z = 3.74
+    if (i === poolView) eye.y = Math.max(0.784, eye.y)
     if (i === 3) eye.x = clamp(eye.x, 3.74, 4.46)
     return {
       eye,
@@ -306,8 +335,8 @@ async function start() {
     document.body.dataset.scene = moving ? '' : String(selected)
     el('view').disabled = ![1, 5].includes(selected)
     if (selected === 1) el('view').textContent = '打开木门'
-    el('exit').textContent = selected >= 6 ? '出门' : '← 球外'
-    el('exit').setAttribute('aria-label', selected >= 6 ? '回到门口' : '返回水晶球外')
+    el('exit').textContent = inRoom(selected) ? '出门' : '← 球外'
+    el('exit').setAttribute('aria-label', inRoom(selected) ? '回到门口' : '返回水晶球外')
     el('reset').textContent = selected ? '全景' : '复位'
     el('reset').disabled = selected === 0 && yaw === 0 && zoom === 1 && pitch === 0
     el('hint').textContent =
@@ -317,9 +346,10 @@ async function start() {
           ? '拖动观察 · ' + (mobile ? '双指缩放' : '滚轮缩放') + ' · 点全景返回'
           : '轻点景物靠近 · 拖动环顾 · ' + (mobile ? '双指缩放' : '滚轮缩放')
     if (selected === 1) el('hint').textContent = '轻点木门，进屋暖一暖'
-    if (selected >= 6) {
+    if (selected === 3) el('hint').textContent = '再点星光树，看星光散开又聚拢'
+    if (inRoom(selected)) {
       el('hint').textContent =
-        selected === 6 ? '轻点壁炉、落地窗或金色相框' : selected === 9 ? '' : '拖动观察 · 返回小屋全景'
+        selected === 6 ? '轻点摇篮、壁炉、落地窗或相框' : selected === 9 ? '' : '拖动观察 · 返回小屋全景'
       el('reset').textContent = selected === 6 ? '复位' : '返回'
     }
     canvas.style.cursor = inside ? 'grab' : 'pointer'
@@ -344,18 +374,23 @@ async function start() {
       )
       return
     }
+    if (toInside && index === 3 && selected === 3) {
+      lights.scatter()
+      music.chime([76, 79, 84], 0.17)
+      return
+    }
     prior = selected
-    if (index === 9 && prior >= 6 && prior !== 9) photoFrom = prior
+    if (index === 9 && inRoom(prior) && prior !== 9) photoFrom = prior
     if (index === 6 && prior === 9) index = photoFrom
     if (prior === 1 && index === 1 && toInside) index = 6
-    if (prior >= 6 || prior === 1 || prior === 0) saved.set(prior, [az, elv, mag])
+    if (inRoom(prior) || prior === 1 || prior === 0) saved.set(prior, [az, elv, mag])
     moving = true
     destination = toInside
     selected = index
     startAt = performance.now()
     from = travel
     duration = reduced ? 400 : inside === toInside ? 1320 : toInside ? 4300 : 2850
-    if (prior >= 6 !== selected >= 6) duration = reduced ? 520 : 2840
+    if (inRoom(prior) !== inRoom(selected)) duration = reduced ? 520 : 2840
     oldPos.copy(camera.position)
     oldLook.copy(target)
     oldFov = camera.fov
@@ -367,7 +402,7 @@ async function start() {
       saved.has(index) &&
       ((prior === 9 && index === photoFrom) ||
         (index === 6 && prior > 6) ||
-        (index === 1 && prior >= 6) ||
+        (index === 1 && inRoom(prior)) ||
         (index === 0 && prior > 0 && toInside))
     ) {
       ;[yaw, pitch, zoom] = saved.get(index)!
@@ -376,25 +411,29 @@ async function start() {
       mag = zoom
     }
     lastTouch = time
-    if (index === 3) lights.scatter()
-    if (prior >= 6 !== index >= 6 || toInside !== inside)
-      music.environment(index >= 6 ? 'home' : toInside ? 'snow' : 'desk')
+
+    if (inRoom(prior) !== inRoom(index) || toInside !== inside)
+      music.environment(inRoom(index) ? 'home' : toInside ? 'snow' : 'desk')
     if (index === 9) music.chime([79])
     else if (toInside === inside && index !== 6) music.chime(index === 3 ? [76, 79, 84] : [72, 79], 0.17)
     updateUI()
   }
   function back() {
-    if (selected >= 6) go(true, selected === 6 ? 1 : 6)
+    if (inRoom(selected)) go(true, selected === 6 ? 1 : 6)
     else go(selected > 0)
   }
   el('enter').onclick = () => go(true)
-  el('exit').onclick = () => (selected >= 6 ? go(true, 1) : go(false))
-  el('reset').onclick = () => go(true, selected >= 6 ? 6 : 0)
+  el('exit').onclick = () => (inRoom(selected) ? go(true, 1) : go(false))
+  el('reset').onclick = () => go(true, inRoom(selected) ? 6 : 0)
   el('view').onclick = () => go(true, selected === 1 ? 6 : 5)
-  el('next').onclick = () =>
-    go(true, selected >= 6 ? (selected === 10 ? 7 : selected + 1) : (selected % 5) + 1)
-  el('previous').onclick = () =>
-    go(true, selected >= 6 ? (selected <= 7 ? 10 : selected - 1) : selected < 2 ? 5 : selected - 1)
+  function step(direction: 1 | -1) {
+    const sights = inRoom(selected) ? roomViews : snowViews
+    const current = sights.indexOf(selected)
+    const start = current === -1 && direction === -1 ? 0 : current
+    go(true, sights[(start + direction + sights.length) % sights.length])
+  }
+  el('next').onclick = () => step(1)
+  el('previous').onclick = () => step(-1)
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
   function pick(x: number, y: number) {
@@ -410,14 +449,14 @@ async function start() {
     let nearest = Infinity,
       index = -1
     places.forEach(({ group }, i) => {
-      if (!group || i >= 6 !== selected >= 6) return
+      if (!group || inRoom(i) !== inRoom(selected)) return
       const hits = ray.intersectObject(group).filter((h) => h.object instanceof T.Mesh)
       if (hits.length && hits[0].distance < nearest) {
         index = i
         nearest = hits[0].distance
       }
     })
-    if (selected >= 6) {
+    if (inRoom(selected)) {
       const screen = V(2.81, 1.102, 0.827).project(camera)
       if (
         index < 0 &&
@@ -491,24 +530,23 @@ async function start() {
       return
     }
     if (selected === 9) return
-    const limit =
-      selected >= 6
-        ? selected === 6
-          ? 0.86
-          : 0.24
-        : inside
-          ? selected === 3
-            ? 0.35
-            : selected === 1
-              ? 0.7
-              : 0.87
-          : 1.14
+    const limit = inRoom(selected)
+      ? selected === 6
+        ? 0.86
+        : 0.24
+      : inside
+        ? selected === 3
+          ? 0.35
+          : selected === 1
+            ? 0.7
+            : 0.87
+        : 1.14
     yaw = clamp(yaw - dx * 0.0058, -limit, limit)
     if (inside)
       pitch = clamp(
         pitch + dy * (selected === 6 ? -0.004 : 0.004),
-        selected >= 6 ? -0.135 : -0.17,
-        selected >= 6 ? 0.17 : 0.43,
+        inRoom(selected) ? -0.135 : -0.17,
+        inRoom(selected) ? 0.17 : 0.43,
       )
     el('reset').disabled = false
   }
@@ -573,7 +611,7 @@ async function start() {
       .multiplyScalar(outsideDistance)
       .add(center)
     const pose = position(selected)
-    let indoor = selected >= 6,
+    let indoor = inRoom(selected),
       threshold = 0
     house.hinge.rotation.y = 0
     if (moving) {
@@ -588,8 +626,8 @@ async function start() {
       camera.position.lerpVectors(oldPos, end, k)
       target.lerpVectors(oldLook, aim, k)
       aperture = T.MathUtils.lerp(oldA, selected === 3 ? 0.32 : selected ? 0.976 : 0.27, k)
-      if (prior >= 6 !== selected >= 6) {
-        const entering = selected >= 6,
+      if (inRoom(prior) !== inRoom(selected)) {
+        const entering = inRoom(selected),
           s = entering ? u : 1 - u
         indoor = s >= 0.66
         threshold = T.MathUtils.smoothstep(s, 0.44, 0.66) * (1 - T.MathUtils.smoothstep(s, 0.66, 0.94))

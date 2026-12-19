@@ -8,7 +8,7 @@ const safari = process.env.ENGINE === 'webkit'
 const browser = safari
   ? await webkit.launch()
   : await chromium.launch({ args: ['--enable-gpu', '--use-angle=metal', '--enable-unsafe-swiftshader'] })
-const names = ['打开木门', '圣诞树', '星光树', '雪人', '拆礼物']
+const names = ['打开木门', '圣诞树', '星光树', '雪人', '拆礼物', '星光池塘']
 async function exercise(phone) {
   const p = await browser.newPage({
     viewport: phone ? { width: 390, height: 844 } : { width: 1320, height: 800 },
@@ -67,6 +67,7 @@ async function exercise(phone) {
           [310, 384],
           [60, 488],
           [254, 503],
+          [316, 563],
         ]
       : [
           [490, 346],
@@ -74,6 +75,7 @@ async function exercise(phone) {
           [959, 329],
           [386, 612],
           [848, 582],
+          [1016, 703],
         ]
     for (const [i, [x, y]] of points.entries()) {
       await tap(x, y)
@@ -85,11 +87,13 @@ async function exercise(phone) {
         const sights = phone
           ? [
               [199, 434, '壁炉'],
+              [278, 462, '小花生的摇篮'],
               [38, 420, '窗外的雪'],
               [353, 449, '纪念相框'],
             ]
           : [
               [667, 459, '壁炉'],
+              [930, 533, '小花生的摇篮'],
               [122, 369, '窗外的雪'],
               [1167, 479, '纪念相框'],
             ]
@@ -103,6 +107,12 @@ async function exercise(phone) {
         }
         await p.click('#exit')
         await check(names[0])
+      }
+      if (i === 2) {
+        await tap(...(phone ? [195, 415] : [660, 400]))
+        await check('星光树')
+        await p.waitForTimeout(520)
+        await check('星光树')
       }
       if (i === 4) {
         await p.click('#view')

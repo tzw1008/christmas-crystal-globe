@@ -11,6 +11,8 @@ export default defineConfig({
         '**/.git/**',
         '**/private/**',
         '**/IMG_*',
+        '**/Our First Christmas as Three.png',
+        '**/*.blend',
         '**/Clipboard*',
         '**/ChatGPT*',
       ],

@@ -335,7 +335,7 @@ def occlusion(label):
  dirs=[Vector((sin(i*2.4)*M.sqrt(1-((i+.5)/N)**2),cos(i*2.4)*M.sqrt(1-((i+.5)/N)**2),(i+.5)/N)) for i in range(N)]
  for o in bpy.context.scene.objects:
   data=o.data
-  if data.materials[0].name not in ['Linen','Slate0','Slate1','Slate2','Slate3','Slate4','Slate5','Plaid','Velvet','White','Ruby','Curtain','Berry','Stucco','Sash','Cedar','Oak','Walnut','Snow','Honey']:continue
+  if data.materials[0].name not in ['Wool','Plush','Maple','Linen','Slate0','Slate1','Slate2','Slate3','Slate4','Slate5','Plaid','Velvet','White','Ruby','Curtain','Berry','Stucco','Sash','Cedar','Oak','Walnut','Snow','Honey']:continue
   attr=data.color_attributes.new(name='Ambient',type='BYTE_COLOR',domain='POINT')
   data.color_attributes.active_color=attr
   for i,v in enumerate(data.vertices):
@@ -367,7 +367,7 @@ def finish(label):
    for li in face.loop_indices:
     x,y,z=geo.vertices[geo.loops[li].vertex_index].co
     uv.data[li].uv=((x if axis!=0 else y)*.57,(y if axis==2 else z)*.57)
-  if m in ['Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet']:geo.materials[0].use_backface_culling=False
+  if m in ['Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet','Wool']:geo.materials[0].use_backface_culling=False
  occlusion(label)
  dest=root/'private'/(label+'.glb')
  bpy.ops.export_scene.gltf(filepath=str(dest),export_format='GLB',export_apply=True,export_vertex_color='ACTIVE',export_yup=True,export_cameras=False,export_lights=False)
@@ -393,7 +393,12 @@ def preview(label):
  bpy.ops.render.render(write_still=True)
 label=sys.argv[-1]
 if label=='lodge':
- walls();hearth();furniture();winter_evening();finish(label);preview(label)
+ sys.path.insert(0,str(root/'blender'))
+ sys.dont_write_bytecode=True
+ from nursery import nursery
+ walls();hearth();furniture();winter_evening()
+ nursery(sys.modules[__name__])
+ finish(label);preview(label)
 elif label=='village':
  sys.path.insert(0,str(root/'blender'))
  sys.dont_write_bytecode=True

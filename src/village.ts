@@ -204,11 +204,9 @@ export function landscape(world: T.Scene) {
     a.rotation.y = s * 0.173
     for (let i = -1; i <= 1; i++) {
       box(a, timber, i * 0.89, 0.316, 0, 0.105, 0.75, 0.126, true)
-      ball(a, snow, i * 0.89, 0.704, 0, 0.093, 0.062, 0.097)
     }
     for (const y of [0.24, 0.51]) {
       box(a, timber, 0, y, 0.026, 2.09, 0.091, 0.092, true)
-      box(a, snow, 0, y + 0.059, 0.024, 2.112, 0.046, 0.116, true)
     }
   }
   lantern(g, -3.37, 2.782, 1.817)
@@ -225,20 +223,5 @@ export function landscape(world: T.Scene) {
   ]) {
     glow(g, x, y, z, 0.88, 0.966, '#ffaf4d')
   }
-  // Snow catches along fence rails
-  for (const s of [-1, 1])
-    for (let i = 0; i < 17; i++) {
-      const u = i / 8 - 1
-      ball(
-        g,
-        snow,
-        s * (s === 1 ? 4.66 : 2.69) + 0.88 * u,
-        0.596,
-        (s === 1 ? 2.14 : 3.376) - s * 0.154 * u,
-        0.104,
-        between(0.014, 0.046),
-        0.056,
-      )
-    }
   batch(g)
 }

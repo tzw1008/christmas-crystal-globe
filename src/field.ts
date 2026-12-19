@@ -53,14 +53,17 @@ function atlas(warm: boolean) {
       const jitter = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
       const x = jitter() * 14 - 7,
         z = jitter() * 13 - 6
-      const radius = 0.035 + 0.233 * jitter()
+      const radius = 0.073 + 0.317 * jitter()
       const shade = c.createRadialGradient(x, z, 0, x, z, radius)
-      shade.addColorStop(0, '#1a32671a')
+      shade.addColorStop(0, '#1a326711')
       shade.addColorStop(1, '#18274400')
       c.fillStyle = shade
       c.fillRect(x - radius, z - radius, 2 * radius, 2 * radius)
     }
     for (const [x, z, w, h] of [
+      [3.27, 2.793, 0.54, 0.37],
+      [0.643, 3.11, 0.43, 0.27],
+      [3.938, 3.411, 0.41, 0.32],
       [-2.17, -1.68, 3.48, 2.931],
       [1.5, 0.214, 2.154, 1.747],
       [1.38, 1.58, 2.16, 0.83],
@@ -100,7 +103,7 @@ export function snowfield(item: T.Mesh) {
   item.material = new T.MeshStandardMaterial({
     map: atlas(false),
     bumpMap: grain,
-    bumpScale: 0.12,
+    bumpScale: 0.041,
     roughness: 0.67,
     emissiveMap: atlas(true),
     emissive: '#ffebda',
