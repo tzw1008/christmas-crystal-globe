@@ -81,7 +81,7 @@ const wrappingPaper = [
 ]
 
 export function snowman(world: T.Scene) {
-  const g = group(world, -1.68, -0.034, 3.02)
+  const g = group(world, -1.712, -0.018, 2.646)
   g.rotation.y = 0.38
   ball(g, snow, 0, 0.35, 0, 0.411, 0.405, 0.39)
   ball(g, snow, 0, 0.93, 0, 0.303, 0.293, 0.296)
@@ -122,7 +122,7 @@ export function snowman(world: T.Scene) {
   return g
 }
 export function presents(world: T.Scene) {
-  const g = group(world, 1.38, 0, 1.82)
+  const g = group(world, 1.38, 0.018, 1.53)
   const hero = group(g),
     lid = group(hero),
     inside = group(hero)
@@ -199,88 +199,9 @@ function lantern(g: T.Group, x: number, z: number, h: number) {
 }
 export function landscape(world: T.Scene) {
   const g = group(world)
-  const plane = new T.PlaneGeometry(50, 50, 184, 184)
-  plane.rotateX(-PI / 2)
-  const pos = plane.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      z = pos.getZ(i),
-      r = Math.hypot(x, z)
-    const h =
-      0.076 * Math.sin(x * 2.3 + z) * Math.sin(z * 2.6) +
-      0.135 * Math.sin(z * 1.6 + x * 0.3) +
-      0.095 * Math.cos(x * 4 + z * 1.1)
-    const shore = Math.hypot((x - 2.11) / 1.92, (z - 4.296) / 1.26)
-    if (shore < 1.1) {
-      pos.setY(i, -0.046)
-      continue
-    }
-    pos.setY(
-      i,
-      h * T.MathUtils.smoothstep(r, 2.9, 5.9) +
-        between(-0.018, 0.012) +
-        Math.min(0.69, Math.max(0, r - 6) * 0.11),
-    )
-  }
-  plane.computeVertexNormals()
-  const shadow = paint(1536, 1536, (c) => {
-    c.fillStyle = '#dee9ff'
-    c.fillRect(0, 0, 1536, 1536)
-    c.translate(768, 768)
-    c.scale(1536 / 50, 1536 / 50)
-    function shade(x: number, z: number, w: number, d: number, a: number) {
-      c.save()
-      c.translate(x, z)
-      c.scale(w, d)
-      const gradient = c.createRadialGradient(0, 0, 0, 0, 0, 1)
-      gradient.addColorStop(0, 'rgba(10,19,46,' + a + ')')
-      gradient.addColorStop(1, 'rgba(32,51,101,0)')
-      c.fillStyle = gradient
-      c.fillRect(-1, -1, 2, 2)
-      c.restore()
-    }
-    shade(-2, -0.7, 3.6, 3, 0.92)
-    shade(1.5, 0.55, 2.7, 2.3, 0.86)
-    shade(1.4, 1.8, 1.95, 0.82, 0.89)
-    shade(-1.68, 3.02, 0.83, 0.54, 0.9)
-    shade(-3.37, 2.78, 0.38, 0.33, 0.76)
-    shade(3.18, 2.16, 0.39, 0.39, 0.82)
-    for (let i = 0; i < 64; i++) {
-      const a = (2 * PI * i) / 64
-      shade(6.5 * Math.sin(a), -6.5 * Math.cos(a), 2.5, 2.75, Math.cos(a) < -0.7 ? 0.083 : 0.35)
-    }
-    for (let i = 0; i < 375; i++)
-      shade(between(-8, 8), between(-8, 8), between(0.13, 1.2), between(0.16, 0.73), 0.118)
-  })
-  const ice = surface('#dceaff', 0.035, 0.72, shadow)
-  ice.bumpMap = paint(256, 256, (c) => {
-    for (let i = 0; i < 65536; i++) {
-      c.fillStyle = rand() < 0.5 ? '#777' : '#999'
-      c.fillRect(i % 256, i >> 8, 1, 1)
-    }
-  })
-  ice.bumpMap.wrapS = ice.bumpMap.wrapT = T.RepeatWrapping
-  ice.bumpMap.repeat.set(31, 31)
-  ice.bumpScale = 0.063
-  mesh(g, plane, ice).castShadow = false
-  for (let i = 0; i < 85; i++) {
-    const a = rand() * PI * 2,
-      r = between(5.3, 8.5)
-    if (Math.cos(a) > 0.62) continue
-    ball(
-      g,
-      snow,
-      Math.sin(a) * r,
-      -0.096,
-      Math.cos(a) * r,
-      between(0.54, 1.34),
-      between(0.16, 0.53),
-      between(0.5, 1),
-    )
-  }
   for (const s of [-1, 1]) {
-    const a = group(g, s * (s === 1 ? 3.72 : 3.32), 0, s === 1 ? 2.56 : 3.66)
-    a.rotation.y = s * 0.49
+    const a = group(g, s * (s === 1 ? 4.66 : 2.69), 0, s === 1 ? 2.14 : 3.376)
+    a.rotation.y = s * 0.173
     for (let i = -1; i <= 1; i++) {
       box(a, timber, i * 0.89, 0.316, 0, 0.105, 0.75, 0.126, true)
       ball(a, snow, i * 0.89, 0.704, 0, 0.093, 0.062, 0.097)
@@ -290,40 +211,19 @@ export function landscape(world: T.Scene) {
       box(a, snow, 0, y + 0.059, 0.024, 2.112, 0.046, 0.116, true)
     }
   }
-  lantern(g, -3.37, 2.782, 1.62)
-  lantern(g, 3.18, 2.16, 1.285)
-  lamp(g, -1.77, 1.26, 1.17, 3.6, 3.45)
-  lamp(g, 1.5, 0.56, 2.61, 1.86, 2.34)
-  lamp(g, -2.84, 1.03, 0.974, 1.44, 2.38, '#ffb057')
+  lantern(g, -3.37, 2.782, 1.817)
+  lantern(g, 5.219, -0.363, 1.359)
+  lamp(g, -1.138, 0.679, 0.553, 1.143, 2.95, '#ffb775')
+  lamp(g, 1.714, 0.51, 2.379, 1.735, 2.284)
+
   lamp(g, 0.48, 0.481, 1.948, 0.645, 1.61, '#ffb455')
   lamp(g, 1.61, 3.18, 1.05, 2.3, 3.1)
-  const print = surface('#a4b4d8')
-  // Shallow depressions with a soft rim instead of discs above the snow.
-  const boot = paint(64, 128, (c) => {
-    c.filter = 'blur(3px)'
-    for (const y of [40, 91]) {
-      c.fillStyle = '#e1edff'
-      c.beginPath()
-      c.roundRect(10, y - 18, 44, y === 40 ? 50 : 31, 17)
-      c.fill()
-      c.fillStyle = '#63739a'
-      c.beginPath()
-      c.roundRect(12, y - 20, 40, y === 40 ? 49 : 27, 15)
-      c.fill()
-    }
-  })
-  print.map = boot
-  print.transparent = true
-  print.opacity = 0.47
-  print.depthWrite = false
-  const foot = new T.PlaneGeometry(0.154, 0.292).rotateX(-PI / 2)
-  // Footsteps from the porch
-  for (let i = 0; i < 11; i++) {
-    const z = 1.24 + i * 0.308,
-      x = -1.64 + 1.39 * Math.sin(i * 0.138) + (i % 2 ? 0.109 : -0.109)
-    const step = mesh(g, foot, print, x, 0.018, z)
-    step.castShadow = false
-    step.rotation.y = 0.71 - 0.061 * i
+  for (const [x, y, z] of [
+    [0.36, 0.198, 1.672],
+    [1.653, 0.163, 2.098],
+    [2.636, 0.207, 1.544],
+  ]) {
+    glow(g, x, y, z, 0.88, 0.966, '#ffaf4d')
   }
   // Snow catches along fence rails
   for (const s of [-1, 1])
@@ -332,9 +232,9 @@ export function landscape(world: T.Scene) {
       ball(
         g,
         snow,
-        s * (s === 1 ? 3.72 : 3.32) + 0.88 * u,
+        s * (s === 1 ? 4.66 : 2.69) + 0.88 * u,
         0.596,
-        (s === 1 ? 2.56 : 3.66) - s * 0.47 * u,
+        (s === 1 ? 2.14 : 3.376) - s * 0.154 * u,
         0.104,
         between(0.014, 0.046),
         0.056,

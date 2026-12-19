@@ -11,7 +11,7 @@ void main(){
  #ifdef RIBBON
  // Adapted from christmas-tree's baseR, jitR, baseY, jitY and animated theta.
  float u=position.x;
- float angle=u*6.283*4.65+time*.32;
+ float angle=u*6.283*4.17+time*.32;
  float k=sin(phase+time*1.4);
  float spread=pow(max(0.,sin(time*.58+u*2.)),5.)*.21+burst*1.4;
  float r=(1.-u)*1.04*(1.+.045*sin(time*1.65))+position.y*(1.+spread*3.)+spread*seed.y;
@@ -57,13 +57,13 @@ export function magic(world: T.Scene, small: boolean) {
       if (ribbon) {
         pos.push(
           u,
-          gaussian() * (0.03 + 0.05 * (1 - u)) * (mist ? 3.5 : 1),
-          gaussian() * (0.006 + 0.01 * (1 - u)) * 3.38 * (mist ? 3 : 1),
+          gaussian() * (0.03 + 0.05 * (1 - u)) * (mist ? 3.5 : 0.64),
+          gaussian() * (0.006 + 0.01 * (1 - u)) * 3.38 * (mist ? 3 : 0.72),
         )
-        seed.push(between(0.018, 0.081), rand(), mist ? 0.32 : 0.79)
+        seed.push(between(0.018, 0.081), rand(), mist ? 0.265 : 0.84)
       } else {
         pos.push(between(-9, 9), rand() * 10, between(-8, 6))
-        seed.push(between(0.023, 0.097), rand(), rand())
+        seed.push(between(0.018, 0.081), rand(), rand())
       }
     }
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))

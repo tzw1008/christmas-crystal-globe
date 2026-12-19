@@ -9,9 +9,9 @@ varying vec3 dir;
 void main(){
  vec3 d=normalize(dir);
  float u=.506+atan(d.x,-d.z)*.318;
- float v=.263+asin(d.y)*mix(.795,1.66,outside)+outside*.32;
+ float v=.297+asin(d.y)*mix(.795,1.66,outside)+outside*.32;
  vec3 c=texture2D(alps,vec2(u,v)).rgb;
- gl_FragColor=vec4(c*vec3(.425,.403,.416)+vec3(.003,.006,.012),1.);
+ gl_FragColor=vec4(mix(c,vec3(dot(c,vec3(.26,.54,.2))),.39)*vec3(.332,.361,.394)+vec3(.008,.016,.027),1.);
 }`
 const blur = `
 varying vec2 v;
@@ -47,10 +47,10 @@ vec3 village(vec2 uv,vec2 disp){
  float d=.035/(1.-texture2D(depth,uv).r*(1.-.035/100.));
  float coc=sat(abs(1.-focus/d)*aperture);
  if(coc>.05){
-  vec2 s=px*coc*2.4;
+  vec2 s=px*coc*3.78;
   for(int i=0;i<6;i++){
    float a=float(i)*1.047;
-   c+=texture2D(world,uv+s*vec2(cos(a),sin(a))).rgb;
+   c+=texture2D(world,uv+s*vec2(cos(a),sin(a))*sqrt((1.+float(i))/6.)).rgb;
   }
   c/=7.;
  }
@@ -63,7 +63,7 @@ vec3 village(vec2 uv,vec2 disp){
   for(int i=0;i<8;i++)rays+=texture2D(world,uv+(uv-.5)*float(i)*flash*.018).rgb;
   c=mix(c,rays*.125,flash*smoothstep(.04,.52,length(uv-.5)));
  }
- return c+texture2D(bloom,uv).rgb*.357;
+ return c+texture2D(bloom,uv).rgb*.466;
 }
 // The reflected window has a bowed outer edge and a softer, tapered return.
 float pane(vec2 p,float angle,float extent,float width,float center) {
@@ -83,7 +83,7 @@ void main(){
  if(outer>0.){
   vec2 tableUV=(v-.5)*vec2(min(1.,aspect/1.777),min(1.,1.777/aspect))/zoom+.5;
   tableUV.y+=min(0.,radius-.39)*.53;
-  vec3 desk=texture2D(room,tableUV).rgb*.78;
+  vec3 desk=texture2D(room,tableUV).rgb*.765+vec3(.012,.011,.013);
   // Sparse drifting points of reflected candlelight in the foreground.
   vec2 cell=q*8.+vec2(.25*sin(time*.22+q.y*5.),-time*.078);
   vec2 id=floor(cell);

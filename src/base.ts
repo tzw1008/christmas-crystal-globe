@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { PI, tau, paint, V, group, mesh, ball, cyl, gold, red, surface, batch } from './craft'
+import { PI, tau, paint, group, mesh, ball, gold, surface, batch } from './craft'
 
 function engraved() {
   return paint(4096, 256, (c) => {
-    c.fillStyle = '#391912'
+    c.fillStyle = '#281715'
     c.fillRect(0, 0, 4096, 256)
     for (let i = 0; i < 22000; i++) {
       c.fillStyle = 'rgba(255,196,96,.077)'
@@ -31,8 +31,8 @@ function engraved() {
     for (const s of [-1, 1]) {
       for (let i = 0; i < 13; i++) {
         const x = s * (390 + 128 * i)
-        flake(x, 0, i % 2 ? 28 : 48)
-        c.strokeStyle = '#d8a157'
+        if (i % 2 === 0) flake(x, 0, 21)
+        c.strokeStyle = '#946335'
         c.lineWidth = 1.8
         for (const a of [-1, 1]) {
           c.beginPath()
@@ -70,12 +70,14 @@ export function stand() {
   const scene = new T.Scene(),
     g = group(scene)
   g.name = 'Body'
-  const brass = surface('#d89645', 0.69, 0.3),
+  const brass = surface('#a76f38', 0.72, 0.35),
     wine = surface('#750b16', 0.243, 0.36),
     ebony = surface('#381a11', 0.24, 0.36)
   const wood = surface('#fff4df', 0.33, 0.396, engraved())
   wood.emissiveMap = wood.map
-  wood.emissive.setScalar(0.25)
+  wood.emissive.setScalar(0.17)
+  wood.bumpMap = wood.map
+  wood.bumpScale = 0.029
   mesh(g, new T.CylinderGeometry(6.195, 6.69, 1.88, 144, 1, true), wood, 0, -1.75, 0).rotation.y = PI
   for (const [y, r, h, m] of [
     [-0.23, 6.28, 0.434, wine],
@@ -95,48 +97,10 @@ export function stand() {
   }
   for (let i = -30; i <= 30; i++)
     ball(g, brass, 6.747 * Math.sin((tau * i) / 144), -2.68, 6.747 * Math.cos((tau * i) / 144), 0.068)
-  const bow = group(g, 4.06, -0.55, 4.909)
-  bow.rotation.y = 0.68
-  bow.rotation.z = -0.17
-  const velvet = new T.MeshPhysicalMaterial({
-    color: '#78091d',
-    roughness: 0.76,
-    sheen: 0.78,
-    sheenColor: '#db5d41',
-    sheenRoughness: 0.55,
-  })
-  velvet.side = T.DoubleSide
-  for (const s of [-1, 1]) {
-    for (const loop of [true, false]) {
-      const geo = new T.PlaneGeometry(1, 1, 36, 12),
-        coords = geo.attributes.position
-      for (let i = 0; i < coords.count; i++) {
-        const u = coords.getX(i) + 0.5,
-          v = coords.getY(i)
-        const a = u * tau
-        const p = loop
-          ? V(
-              s * (0.058 + 0.81 * (1 - Math.cos(a))),
-              0.32 * (1 - Math.cos(a)) + v * (0.43 + 0.54 * (1 - Math.cos(a))),
-              0.35 * Math.sin(a) + 0.2 - 0.35 * v * v + 0.076 * Math.cos(v * 12),
-            )
-          : V(
-              s * (0.16 + u * 0.78 + 0.641 * v + 0.128 * Math.sin(u * 6)),
-              u * (-1.865 + 0.546 * Math.abs(v)),
-              0.11 + 0.512 * u + 0.166 * Math.sin(u * 5) + 0.082 * Math.cos(v * 7),
-            )
-        coords.setXYZ(i, p.x, p.y, p.z)
-      }
-      geo.computeVertexNormals()
-      mesh(bow, geo, velvet)
-    }
-  }
-  ball(bow, wine, 0, 0, 0.36, 0.416, 0.35, 0.29)
-  cyl(bow, gold, 0, 0, 0.39, 0.37, 0.282, 1, 28).rotation.z = PI / 2
   batch(g)
   g.scale.y = 0.836
   g.position.y = -0.37
-  scene.add(new T.HemisphereLight('#eee3ff', '#ff8844', 0.45))
+  scene.add(new T.HemisphereLight('#eee3ff', '#ff965a', 0.68))
   for (const [x, y, z, col, i] of [
     [8, 3, 5, '#ffad59', 2.9],
     [-7, 4, 4, '#ffd5aa', 1.84],

@@ -53,10 +53,11 @@ npm run pages
 ```
 
 - `blender/lodge.blend` 包含室内木结构、逐块石砌壁炉、家具、装饰、独立相框和 Cycles 预览机位。布料和石材缝隙的环境遮蔽烘焙到顶点颜色。
-- `blender/village.blend` 包含绞线黄铜底座、百叶窗、门廊、屋檐垂冰、风吹积雪与连续湖岸。
+- `blender/village.blend` 由 `blender/alpine.py` 和 `blender/build.py` 生成。屋身、侧面老虎窗、拱门、屋脊、垂冰、双烟囱、地面和湖岸可在原生工程中检查。F12 渲染木屋独立机位。门扇在网页中围绕门柱转动。球座装饰和带金边的蝴蝶结在原生工程中隐藏，取消隐藏名称以 Pedestal 开头的物件可查看。
+- `src/field.ts` 给 Blender 雪地添加积雪颗粒、接触阴影和暖色反光。湖面使用实时镜像，移动设备使用较轻的环境反射。
 - `blender/spruce.blend` 中的树冠由 18 层链接枝条和三种雪冠组成。网页绘制针叶纹理，并用实例化方式重用松枝。室内树不盖雪，周边林木使用简化的雪冠和稀疏的枝叶。远景与加载失败时另有程序化树形。
 - 三份 Blender 工程都不读取照片与音乐。GLB 中间文件及室内预览留在本地 private 下，网页从 public 加载三份压缩模型。
-- `src/lodge.ts` 负责材质纹理、火焰、灯光、相框、室内树和窗外积雪。`src/chalet.ts`、`pines.ts`、`pond.ts`、`village.ts` 与 `base.ts` 提供室外程序化几何、门轴、冰面反射、铭牌和缎带。
+- `src/lodge.ts` 负责材质纹理、火焰、灯光、相框、室内树和窗外积雪。`src/chalet.ts`、`pines.ts`、`pond.ts`、`village.ts` 与 `base.ts` 组合室外模型、门轴、冰面反射、铭牌和松枝。
 - `src/lens.ts` 合成球面投影、屏幕空间折射、Fresnel 反射、色散、辉光和景深。球内外共用室外模型，镜头穿越半径为 7 的球面。室内采用另一套尺度，通过开门、推镜和暖光过渡衔接。
 - `src/main.ts` 处理状态、相机、安全范围、射线拾取及画质降级。`src/magic.ts` 将前作 christmas-tree 的螺旋半径和粒子偏移计算移到 GPU。
 - `src/music.ts` 以 Web Audio 合成传统曲调 We Wish You a Merry Christmas 的八音盒改编、风声、炉火、开门声和轻铃。未使用商业录音。两张环境图为本作生成的烛光桌面和远山。依赖许可见 [NOTICE.txt](public/NOTICE.txt)。

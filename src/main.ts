@@ -54,14 +54,14 @@ async function start() {
   world.environmentIntensity = 0.118
   room.dispose()
   pmrem.dispose()
-  const moon = new T.DirectionalLight('#8db3ff', 0.99)
-  moon.position.set(-5, 9, -4)
+  const moon = new T.DirectionalLight('#b6cfff', 1.05)
+  moon.position.set(-6, 8, -6)
   moon.castShadow = true
   moon.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
   Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 24 })
   moon.shadow.normalBias = 0.018
   moon.shadow.bias = -0.00034
-  world.add(moon, new T.HemisphereLight('#8ca7f4', '#8679a8', 0.465))
+  world.add(moon, new T.HemisphereLight('#a6bcf6', '#9091bd', 0.64))
   const fog = (world.fog = new T.FogExp2('#627eaa', 0.032))
   const spruce = prepareSpruce(mobile).catch(() => console.warn('Using low-detail firs'))
   landscape(world)
@@ -73,6 +73,7 @@ async function start() {
     lights = magic(world, mobile),
     man = snowman(world),
     boxes = presents(world)
+  tree.g.scale.set(0.985, 0.91, 0.985)
   const proxy = mesh(
     lights.g,
     new T.CylinderGeometry(0.38, 1.32, 3.98, 16),
@@ -85,29 +86,29 @@ async function start() {
   const places = [
     {
       name: '雪国全景',
-      target: V(0, 1.69, 0),
+      target: V(0, 1.478, 0),
       distance: 6.46,
-      span: 9.095,
+      span: 9.521,
       width: 9.9,
       angle: 0,
-      lift: 0.116,
+      lift: 0.103,
       group: null,
     },
     {
       name: '圣诞小屋',
-      target: V(-1.98, 1.58, -0.48),
+      target: V(-2.063, 1.664, -0.768),
       distance: 4.76,
-      span: 7.126,
+      span: 6.77,
       width: 5.8,
-      angle: 0.46,
-      lift: 0.17,
+      angle: 0.384,
+      lift: 0.078,
       group: house.g,
     },
     {
       name: '圣诞树',
       target: V(1.48, 2.03, 0.18),
       distance: 4.84,
-      span: 7.72,
+      span: 7.889,
       width: 4.44,
       angle: -0.147,
       lift: 0.032,
@@ -117,15 +118,15 @@ async function start() {
       name: '星光树',
       target: V(4.16, 1.74, -1.52),
       distance: 4.64,
-      span: 5.83,
+      span: 6.227,
       width: 3.83,
-      angle: 0.035,
+      angle: -0.026,
       lift: 0.116,
       group: lights.g,
     },
     {
       name: '雪人',
-      target: V(-1.68, 0.67, 3.02),
+      target: V(-1.712, 0.67, 2.646),
       distance: 2.36,
       span: 2.29,
       width: 1.85,
@@ -135,7 +136,7 @@ async function start() {
     },
     {
       name: '拆礼物',
-      target: V(1.38, 0.315, 1.82),
+      target: V(1.38, 0.315, 1.53),
       distance: 2.36,
       span: 2.28,
       width: 3.11,
@@ -147,7 +148,7 @@ async function start() {
   const post = await optical
   const [home] = await Promise.all([
     cabin(world, post.dome, mobile),
-    installExterior(world, house.g, post.pedestal).catch(() => console.warn('Using standard pedestal')),
+    installExterior(world, house.g, post.pedestal),
   ])
   places.push(
     {
@@ -291,7 +292,7 @@ async function start() {
     eye.y = Math.max(0.58, eye.y)
     eye.z = Math.max(eye.z, 2.52)
     if (eye.distanceTo(center) > 6.84) eye.sub(center).setLength(6.84).add(center)
-    if (Math.hypot(eye.x + 1.68, eye.z - 3.02) < 0.69) eye.z = 3.74
+    if (Math.hypot(eye.x + 1.712, eye.z - 2.646) < 0.69) eye.z = 3.74
     if (i === 3) eye.x = clamp(eye.x, 3.74, 4.46)
     return {
       eye,
@@ -427,6 +428,20 @@ async function start() {
       return index
     }
     if (index < 0 && mobile) {
+      // On a phone the narrow gap under the scarf is smaller than a fingertip.
+      // Expand only into empty space, preserving actual hits on other objects.
+      for (const h of [0.395, 0.82, 1.065]) {
+        const point = man.localToWorld(V(0, h, 0)).project(camera)
+        if (point.z > 1 || point.z < -1) continue
+        const dist = Math.hypot((pointer.x - point.x) * innerWidth, (pointer.y - point.y) * innerHeight) * 0.5
+        if (dist < 27) return 4
+      }
+      // Treat narrow spaces between parcels as part of the group.
+      for (const offset of [-0.81, -0.42, 0, 0.45, 0.86]) {
+        const point = boxes.g.localToWorld(V(offset, 0.206, 0.061)).project(camera)
+        if (point.z > 1 || point.z < -1) continue
+        if (Math.hypot((pointer.x - point.x) * innerWidth, (pointer.y - point.y) * innerHeight) < 44) return 5
+      }
       // A finger covers several particles. Only expand into empty screen space.
       const tip = V(4.16, 3.78, -1.52).project(camera),
         base = V(4.16, 0.17, -1.52).project(camera)
@@ -572,7 +587,7 @@ async function start() {
       camera.fov = T.MathUtils.lerp(oldFov, f, lensMix)
       camera.position.lerpVectors(oldPos, end, k)
       target.lerpVectors(oldLook, aim, k)
-      aperture = T.MathUtils.lerp(oldA, selected ? 0.87 : 0, k)
+      aperture = T.MathUtils.lerp(oldA, selected === 3 ? 0.32 : selected ? 0.976 : 0.27, k)
       if (prior >= 6 !== selected >= 6) {
         const entering = selected >= 6,
           s = entering ? u : 1 - u
@@ -584,8 +599,8 @@ async function start() {
           roomAim = entering ? pose.aim : oldLook
         if (!indoor) {
           const t = T.MathUtils.smoothstep(s, 0, 0.72)
-          camera.position.lerpVectors(ext, V(-1.74, 1.15, 1.04), t)
-          target.lerpVectors(view, V(-1.8, 1.14, 0.38), t)
+          camera.position.lerpVectors(ext, V(-1.133, 1.129, -0.032), t)
+          target.lerpVectors(view, V(-1.516, 1.112, -0.559), t)
           house.hinge.rotation.y = -1.42 * T.MathUtils.smoothstep(s, 0.17, 0.59)
         } else {
           const t = T.MathUtils.smoothstep(s, 0.56, 1)
@@ -615,7 +630,7 @@ async function start() {
     }
     if (!moving) crossing = false
     const outer = indoor ? 0 : T.MathUtils.smoothstep(d, 7.01, 10)
-    fog.density = T.MathUtils.lerp(0.008, 0.034, travel)
+    fog.density = T.MathUtils.lerp(0.009, 0.048, travel)
     lights.tick(time, canvas.height * 0.5 * camera.projectionMatrix.elements[5])
     tree.tick(time)
     house.tick(time)

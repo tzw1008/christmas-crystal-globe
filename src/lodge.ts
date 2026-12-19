@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { snowfield } from './field'
 import { load } from './models'
 import { V, paint, rand, between, group, mesh, box, lamp, glow, star, ball, cyl, red, snow } from './craft'
 import { christmasTree, woods, garland } from './pines'
@@ -223,14 +224,46 @@ function fire(scene: T.Scene) {
 }
 export async function installExterior(world: T.Scene, house: T.Group, pedestal: T.Scene) {
   const models = await load('village.glb.gz')
+  const timber = textile('wood'),
+    stone = textile('stone')
   for (const item of [...models.children]) {
     if (item instanceof T.Mesh) {
       item.receiveShadow = true
-      if (item.material.name === 'Ice') item.material.roughness = 0.12
+      const m = item.material as T.MeshStandardMaterial
+      if (m.name === 'Silk') {
+        item.material = new T.MeshPhysicalMaterial({
+          color: '#790f20',
+          roughness: 0.64,
+          sheen: 1,
+          sheenColor: '#ec8159',
+          sheenRoughness: 0.53,
+          side: T.DoubleSide,
+        })
+      }
+      if (m.name === 'Melt') {
+        m.roughness = 0.105
+        m.transparent = true
+        m.opacity = 0.58
+      }
+      if (m.name === 'Glass') {
+        m.emissive.set('#ffb557')
+        m.emissiveIntensity = 1.16
+      }
+      if (['Oak', 'Cedar', 'Walnut', 'Honey', 'Sash'].includes(m.name)) {
+        m.map = m.bumpMap = timber
+        m.bumpScale = 0.011
+      }
+      if (m.name.startsWith('Slate') || m.name === 'Stucco') {
+        m.map = m.bumpMap = stone
+        m.bumpScale = 0.012
+        m.color.multiplyScalar(m.name === 'Stucco' ? 1.52 : 1.17)
+      }
+      if (m.name === 'Field') snowfield(item)
       if (item.name.startsWith('Chalet')) item.castShadow = true
     }
     if (item.name.startsWith('Pedestal')) pedestal.getObjectByName('Body')!.add(item)
     else if (item.name.startsWith('Chalet')) house.add(item)
+    else if (item.name.startsWith('Portal')) house.getObjectByName('Portal')!.add(item)
     else world.add(item)
   }
 }

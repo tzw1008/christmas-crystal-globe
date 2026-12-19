@@ -25,21 +25,21 @@ const shader = {
  varying vec2 st;
  void main(){
   vec2 uv=reflected.xy/reflected.w;
-  float ripples=sin(st.y*118.+sin(15.*st.x+clock)+clock)*.0028+sin(247.*st.y-7.*st.x+clock)*.0019;
+  float ripples=sin(st.y*118.+sin(15.*st.x+clock)+clock)*.0046+sin(247.*st.y-7.*st.x+clock)*.0019;
   vec3 image=texture2D(tDiffuse,uv+vec2(ripples*.36,ripples)).rgb;
-  vec3 c=mix(vec3(.015,.063,.153),image,.5);
+  vec3 c=mix(vec3(.015,.063,.153),image,.715);
   c+=vec3(.08,.16,.25)*smoothstep(.69,1.,length(st))+.014*vec3(ripples*126.);
   gl_FragColor=vec4(c,1.);
  }`,
 }
 export function pond(world: T.Scene, hdr: boolean) {
-  const shore = group(world, 2.11, 0.015, 4.296)
+  const shore = group(world, 2.151, 0.029, 3.677)
   const geo = new T.CircleGeometry(1, 70)
   const water = hdr
     ? new Reflector(geo, { textureWidth: 640, textureHeight: 400, multisample: 0, shader, clipBias: 0.002 })
     : new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#385888', metalness: 0.56, roughness: 0.14 }))
   water.rotation.x = -Math.PI / 2
-  water.scale.set(2.024, 1.338, 1)
+  water.scale.set(2.055, 1.361, 1)
   shore.add(water)
   if (water instanceof Reflector) {
     const render = water.onBeforeRender

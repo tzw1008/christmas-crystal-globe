@@ -283,105 +283,6 @@ def outside():
   for j in range(-72,73):
    a=j*.0184
    egg('Brass',(sin(a)*r,y,cos(a)*r),(.049,.037,.044),n=6)
- part='Chalet'
- # Structural side and gable beams, slate foundation, trim, stone porch piers.
- for s in [-1,1]:
-  for j in range(15):
-   box('Honey' if j%3 else 'Oak',(1.787*s,.49+.104*j,0),(.074,.101,2.319),.008)
-  for j in range(8):
-   for i in range(4):
-    box('Slate'+str(random.randrange(6)),(s*1.781,.05+.122*i,-1.052+j*.302),(.154,.117,.29),.012,j=.006)
-  for j in range(4):
-   box('Slate'+str(random.randrange(6)),(s*.59,.36+.108*j,1.825),(.234,.106,.22),.014,j=.006)
-  for j in range(5):
-   box('Walnut',(s*1.737,1.868,-1.161+j*.588),(.65,.135,.13),.012)
-  for i in range(3):
-   box('Walnut',(s*(1.349+i*.139),2.1+i*.114,1.349),(.583,.074,.086),.014,(0,0,-s*.73))
-  limb('Walnut',(s*.61,2.056,1.296),(s*1.136,2.548,1.296),.058,.059,8)
-  for j in range(16):
-   x=.815+j*.052
-   foliage((s*x,.613,1.445),.083,5)
-   if j%3==0:egg('Berry',(s*x,.632,1.49),(.027,)*3,n=6)
- for j in range(7):
-  for k in range(2):
-   box('Slate'+str(random.randrange(6)),(.94+(k-.5)*.226,3.012+j*.136,-.168),(.216,.129,.091),.012,j=.006)
- part='Outcrop'
- for x,z in [(-3.12,4.46),(3.79,3.17),(3.92,3.65),(-4.39,.68),(5.21,-1.52),(-3.66,-3.35)]:
-  for j in range(5):
-   p=(x+R(-.311,.311),0,z+R(-.248,.248));r=R(.081,.331)
-   egg('Slate1',p,(r,r*.84,r*.9),(0,R(-1,1),.14),8,.74)
-   egg('Snow',(p[0],r*.55,p[2]),(r*.94,r*.425,r*.815),(0,.14,-.12),10,.81)
-colors['Ice']='c6e1f9'
-def drifts():
- global part,parent
- part='Chalet'
- # Wind-sculpted overhang with a rounded return, pockets and hanging ice.
- for w,rise,depth,y,z in [(1.8,1.69,2.41,1.98,0),(.68,.465,.483,1.85,1.56)]:
-  half=M.hypot(w,rise)/2+.274
-  for s in [-1,1]:
-   parent=moved((s*w/2,y+rise/2,z),(0,0,-s*M.atan2(rise,w)))
-   seed=R(0,10)
-   edge=depth/2+.39
-   def fold(a,u):
-    x=(u-.5)*half*2
-    j=.022*sin(x*8+seed)+.012*cos(x*27)+.007*sin(16*x+4*a)
-    lip=.034*(.5+.5*sin(x*15+seed))**3+.021*(.5+.5*sin(x*6+2))**2
-    scale=min(1.,(1-abs(2*u-1))*half*10)**.5
-    return x,.16+j+scale*(.142+lip)*cos(a)-lip*.55,edge+scale*(.141+j)*sin(a)
-   grid('Snow',fold,12,int(half*47))
-   for i in range(int(half*14)):
-    x=R(-half+.06,half-.06)
-    h=R(.06,.275)
-    spin('Ice',(x,.113,edge+.087),[(-h,.001),(-h*.71,.008),(-.056,.015),(-.028,.022),(0,.036)],7,(0,0,s*M.atan2(rise,w)))
-   for k in range(int(half*18)):
-    x=R(-half+.065,half-.065)
-    egg('Snow',(x,.252,R(-edge+.074,edge-.02)),(R(.122,.294),R(.024,.067),R(.135,.264)),n=8)
- parent=I
- # Turned porch posts with brass collars and plank-end grain.
- for s in [-1,1]:
-  spin('Walnut',(s*.59,0,1.82),[(.67,.1),(.777,.094),(.78,.106),(.81,.104),(.82,.083),(.94,.071),(1.374,.072),(1.41,.085),(1.47,.089),(1.48,.117),(1.55,.118),(1.56,.094),(1.73,.099)],12)
-  for y in [.816,1.449]:cyl('Brass',(s*.59,y,1.82),.091,.022,12)
-  for k in range(18):
-   x=s*(.79+.046*k)
-   egg('Snow',(x,.694,1.451),(.088,R(.028,.078),.101),n=8)
-  # Slatted shutter panels flanking the lit windows.
-  for d in [-1,1]:
-   x=s*(1.19+.485*d)
-   box('Walnut',(x,1.104,1.265),(.142,.832,.097),.008)
-   for j in range(9):box('Honey',(x,.78+j*.08,1.315),(.122,.05,.032),.005,(-.41,0,0))
-   for j in [.754,1.464]:box('Bark',(x,j,1.341),(.169,.043,.022),.004)
-  # Snow banks up against the masonry, leaving the doorway clear.
-  for j in range(9):
-   x=s*(.85+j*.115)
-   egg('Snow',(x,.005,1.281),(.218,R(.091,.205),.19+R(0,.23)),n=10)
- # Birch rounds, with cut ends towards the path.
- for i in range(10):
-  x=-1.67+i%4*.18;y=.12+i//4*.177
-  spin('Honey',(x,y,1.835),[(0,.076),(.009,.078),(.009,0)],11,(pi/2,0,0))
-  if i>5:egg('Snow',(x,y+.07,1.604),(.112,.066,.255),n=10)
- part='Outcrop'
- # Continuous, overhanging lakeshore. Section normal points upward at a=0.
- n=154
- def bank(t):
-  a=tau*t
-  k=a*12+.55*sin(a*5)
-  q=.037*sin(k)+.022*sin(23*a+.34)+.01*cos(39*a)
-  w=.244+.054*cos(11*a)+.031*sin(22*a)
-  def fn(v):
-   d=q+w*sin(v)
-   return 2.11+(1.978+d)*sin(a),-.063+(.207+q+.025*cos(14*a+sin(v)*4))*cos(v),4.296+(1.302+d)*cos(a)
-  return fn
- vs=[bank(j/n)(i*tau/14) for j in range(n) for i in range(14)]
- fs=[]
- for j in range(n):
-  for i in range(14):
-   u=j*14+i;v=j*14+(i+1)%14
-   fs.append((u,v,(v+14)%len(vs),(u+14)%len(vs)))
- put('Snow',vs,fs,0,True)
- # Heavy snow on the outside of the footpath.
- for x,z,w,d in [(-2.47,2.43,.79,.45),(-2.85,3.59,.741,.31),(-.22,1.21,.48,.31),(3.31,1.26,.81,.51),(3.76,2.21,.42,.65),(-3.33,.815,.78,.5)]:
-  for j in range(5):
-   egg('Snow',(x+R(-.38,.38)*w,-.039,z+R(-.5,.5)*d),(w*R(.57,1),R(.124,.248),d*R(.67,1)),(0,R(-.21,.21),0),n=12)
  part='Pedestal'
  # Turned profiles, twin twisted brass wires and granulated rosettes.
  for y,r in [(-.128,6.289),(-.684,6.297),(-2.855,6.86)]:
@@ -414,18 +315,19 @@ def material(name):
  bs.inputs['Base Color'].default_value=col
  if name in ['Brass','Gold','Iron']:
   bs.inputs['Metallic'].default_value=.76;bs.inputs['Roughness'].default_value=.29
- if name in ['Light','Shade']:
+ if name in ['Light','Shade','Glass']:
   bs.inputs['Emission Color'].default_value=col
-  bs.inputs['Emission Strength'].default_value=4 if name=='Light' else .72
+  bs.inputs['Emission Strength'].default_value=4 if name=='Light' else 2.3 if name=='Glass' else .72
  m.diffuse_color=col
  return m
-def occlusion():
+def occlusion(label):
  # Bake short-range ambient occlusion to vertex colours. No UV light atlas
  # or photo data is required. Avoid low-poly flat walls with long spans.
  from mathutils.bvhtree import BVHTree
  allverts=[];faces=[]
  for o in bpy.context.scene.objects:
   n=len(allverts)
+  if o.name.startswith(('Terrain','Pedestal')):continue
   allverts.extend(v.co.copy() for v in o.data.vertices)
   faces.extend([i+n for i in f.vertices] for f in o.data.polygons)
  tree=BVHTree.FromPolygons(allverts,faces)
@@ -433,7 +335,7 @@ def occlusion():
  dirs=[Vector((sin(i*2.4)*M.sqrt(1-((i+.5)/N)**2),cos(i*2.4)*M.sqrt(1-((i+.5)/N)**2),(i+.5)/N)) for i in range(N)]
  for o in bpy.context.scene.objects:
   data=o.data
-  if data.materials[0].name not in ['Linen','Slate0','Slate1','Slate2','Slate3','Slate4','Slate5','Plaid','Velvet','White','Ruby','Curtain','Berry']:continue
+  if data.materials[0].name not in ['Linen','Slate0','Slate1','Slate2','Slate3','Slate4','Slate5','Plaid','Velvet','White','Ruby','Curtain','Berry','Stucco','Sash','Cedar','Oak','Walnut','Snow','Honey']:continue
   attr=data.color_attributes.new(name='Ambient',type='BYTE_COLOR',domain='POINT')
   data.color_attributes.active_color=attr
   for i,v in enumerate(data.vertices):
@@ -445,13 +347,16 @@ def occlusion():
    for direction in dirs:
     hit=tree.ray_cast(base,q@direction,.49)[3]
     if hit is not None:total+=1.-hit/.49
-   a=max(.225,1.-total/N)
+   a=max(.225,1.-total/N) if label=='lodge' else max(.519,1.-.64*total/N)
    attr.data[i].color=(a,a**1.12,a**1.23,1)
 def finish(label):
  for (p,m,b,sm),(v,f) in batch.items():
   geo=bpy.data.meshes.new(p+'_'+m);geo.from_pydata(v,[],f);geo.update()
   ob=bpy.data.objects.new(p+'_'+m,geo);bpy.context.collection.objects.link(ob)
   geo.materials.append(material(m))
+  if m=='Field':
+   geo.polygons.foreach_set('use_smooth',[True]*len(geo.polygons))
+   continue
   if sm:geo.polygons.foreach_set('use_smooth',[True]*len(geo.polygons))
   if b:
    mod=ob.modifiers.new('Edge finish','BEVEL');mod.width=b;mod.segments=2;mod.harden_normals=True
@@ -463,7 +368,7 @@ def finish(label):
     x,y,z=geo.vertices[geo.loops[li].vertex_index].co
     uv.data[li].uv=((x if axis!=0 else y)*.57,(y if axis==2 else z)*.57)
   if m in ['Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet']:geo.materials[0].use_backface_culling=False
- if label=='lodge':occlusion()
+ occlusion(label)
  dest=root/'private'/(label+'.glb')
  bpy.ops.export_scene.gltf(filepath=str(dest),export_format='GLB',export_apply=True,export_vertex_color='ACTIVE',export_yup=True,export_cameras=False,export_lights=False)
  blob=gzip.compress(dest.read_bytes(),compresslevel=9,mtime=0)
@@ -490,5 +395,18 @@ label=sys.argv[-1]
 if label=='lodge':
  walls();hearth();furniture();winter_evening();finish(label);preview(label)
 elif label=='village':
- outside();drifts();finish(label);bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender'/'village.blend'),compress=True)
+ sys.path.insert(0,str(root/'blender'))
+ sys.dont_write_bytecode=True
+ from alpine import village,stage
+ outside();village(sys.modules[__name__]);finish(label)
+ # Stage the exported modules at their real web positions for the editable master.
+ for ob in bpy.context.scene.objects:
+  if ob.name.startswith('Pedestal'):ob.hide_set(True);ob.hide_render=True
+  if ob.name.startswith(('Chalet','Portal')):
+   ob.location=(-2.408,1.783,0)
+   ob.rotation_euler.z=.63
+ stage(sys.modules[__name__])
+ bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender'/'village.blend'),compress=True)
+ bpy.context.scene.render.filepath=str(root/'private'/'chalet-cycles.png')
+ bpy.ops.render.render(write_still=True)
 else:raise ValueError('Supply -- lodge or -- village')
