@@ -36,13 +36,15 @@ npm run dev
 
 ### GitHub Pages
 
+[自动发布工作流](.github/workflows/pages.yml) 监听 main 的源码、构建配置、依赖、网页资源和工作流变更。GitHub Actions 在 Node.js 24 上运行 `npm ci` 和 `npm run pages`，验证通过后只发布新生成的 dist。仅更新说明文档不会触发部署。可在 [Actions](https://github.com/tzw1008/christmas-crystal-globe/actions/workflows/pages.yml) 查看失败步骤或手动选择 main 重新发布。无需手动更新 docs 目录。
+
 站点使用相对路径。运行 `npm ci`、`npm run pages`、`npm run preview` 可在本地预览正式构建。开发模式只用节日题字和八音盒。线上版在进入雪国后载入室内模型，解锁时读取相框数据，音乐由用户首次交互触发。
 
 **公开仓库中的内容可以下载。** `release/` 包含信件、两首录音和处理后的相框数据。四位密码是礼物互动，不能保障保密。切勿放入需要严格保密的内容。照片副本保留完整构图，已去掉 EXIF、定位和其他相机元数据。更新时，把需要的显示副本放在本机 `private/phone/portrait.jpg`，用 `private/door.pin` 中的四位数字运行 `node scripts/keepsake.mjs`，再重新构建。不要提交原图或密码。
 
 ### 私密版本
 
-本地将经授权使用的横向 3:2 JPEG 放在 `private/family.jpg`，执行 `npm run family`。构建脚本只在生成私密单文件时把原图嵌入网页。运行时会等比缩小上传至显卡的纹理，保留完整构图。**私密单文件包含可提取的原图，没有加密。请勿将它、照片或带照片的截图放入 public、docs、Git 或公开托管。** 普通开发服务器、预览和 Pages 使用题字，不会查找本地照片。
+将经授权使用的横向 3:2 JPEG 放在本机 `private/family.jpg`，执行 `npm run family`。离线家庭版会嵌入原图。若 `private/door.pin` 中有四位数字，脚本会加密嵌入照片和屋内音乐。缺少该文件时，照片和音乐会以明文嵌入。**请勿公开上传离线家庭版、原图或带照片的截图。** 开发模式只显示题字。Pages 从 `release/` 读取处理过的照片副本，构建时无需本地原图和密码。
 
 家庭版可将户外音乐放在 `private/music.mp3`，屋内音乐放在 `private/cabin.mp3`。两处都支持 M4A，每处保留一个文件即可。推门进入时两首曲目交叉淡化，出门后从上次暂停处继续播放。缺少屋内音乐时沿用户外曲目，户外曲目不可用时回退到内置八音盒。
 
