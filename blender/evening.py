@@ -58,22 +58,24 @@ def dress(b):
         limb('Lace',(-.54+s*.22,.194,.837),(-.54+s*.22,.566,.837),.004,.004)
     for k in range(22):
         a=tau*k/22
-        x=-.17+.36*cos(a)
-        z=.066+.137*sin(a)
-        b.foliage((x,.695,z),.086,7)
-        if k%3==0:egg('Berry',(x,.724,z+.017),(.022,)*3,n=8)
+        x=-.55+.192*cos(a)
+        z=-.036+.098*sin(a)
+        b.foliage((x,.664,z),.065,7)
+        if k%3==0:egg('Berry',(x,.688,z+.017),(.022,)*3,n=8)
     # Iced ginger biscuits, chocolate pieces and a gilt-edged porcelain dish.
-    spin('White',(.39,.621,.543),[(0,0),(.004,.178),(.029,.232),(.042,.23),(.017,.153),(.017,0)],32)
+    spin('White',(.191,.621,.569),[(0,0),(.004,.178),(.029,.232),(.042,.23),(.017,.153),(.017,0)],32)
     for i in range(6):
         a=tau*i/6
-        x,z=.39+.122*sin(a),.543+.122*cos(a)
+        x,z=.191+.122*sin(a),.569+.122*cos(a)
         egg('Biscuit',(x,.668,z),(.071,.025,.072),(.09,0,.11),14,.73)
         for j in range(5):
             egg('Bark' if i%2 else 'Icing',(x+.043*cos(j*1.25),.691,z+.043*sin(j*1.25)),(.008,.006,.008),n=6)
     # Isolate the desk globe so the web renderer can share the full-size
     # stand and project the actual snow scene onto this glass cap.
+    tray=b.parent@b.moved((.256,.697,.128),(0,.21,0))
+    ornaments(b,tray)
     b.part='TableGlobe'
-    b.parent=b.parent@b.moved((.256,.697,.128),(0,.21,0))
+    b.parent=tray
     spin('Walnut',(0,0,0),[(0,0),(.003,.213),(.012,.213),(.018,.209),(.073,.193),(.088,.19),(.088,0)],64)
     for y,r in [(.012,.214),(.067,.199),(.086,.197)]:
         b.cyl('Brass',(0,y,0),r,.005,64)
@@ -137,3 +139,56 @@ def dress(b):
             spin('Iron',(-6.42,1.697,z),[(0,.243),(.154,.041),(.207,.027)],4,(0,pi/4,0))
             egg('Snow',(-6.42,1.791,z),(.155,.097,.155),n=12)
     b.part='Lodge'
+
+
+def ornaments(b,tray):
+    # Keep both parcels and the lantern inside the 48 cm wide tray depth.
+    box,egg,limb,spin=b.box,b.egg,b.limb,b.spin
+    b.colors.update(Antique='ae7032',Stock='e4ae6d')
+    b.part='Parcels'
+    for x,z,w,h,yaw in [(-.383,-.042,.158,.139,-.19),(-.321,.103,.104,.078,.16)]:
+        b.parent=tray@b.moved((x,0,z),(0,yaw,0))
+        box('Stock',(0,h*.5,0),(w,h,w*.86),.004)
+        box('Stock',(0,h*.92,0),(w*1.046,.16*h,w*.91),.003)
+        for a in [0,pi/2]:
+            box('Velvet',(0,h*.5,0),(w*.16,h+.003,w*(.925 if a==0 else 1.06)),.001,(0,a,0))
+        for side in [-1,1]:
+            def loop(a,t):
+                u=t*tau
+                return (side*w*(.17-.17*cos(u)),h+.02*w+w*(.11-.098*cos(u)+.097*sin(u)),w*(.19*(a/tau-.5)+.045*sin(u)))
+            b.grid('Velvet',loop,5,22,closed=False)
+            limb('Ruby',(0,h+.004,0),(w*.21*side,h+.006,w*.35),w*.043,w*.068,6)
+        egg('Ruby',(0,h+w*.068,0),(w*.086,w*.06,w*.079),n=12)
+        egg('Gold',(0,h+w*.09,w*.071),(w*.025,)*3,n=8)
+    b.part='Lantern'
+    b.parent=tray@b.moved((.377,0,-.018),(0,.09,0))
+    spin('Antique',(0,0,0),[(0,0),(0,.064),(.009,.069),(.018,.068),(.023,.058),(.03,.06),(.036,.061),(.036,0)],32)
+    spin('Antique',(0,0,0),[(.177,0),(.177,.068),(.184,.073),(.19,.068),(.194,.057),(.208,.051),(.219,.04),(.227,.023),(.234,.015),(.244,.018),(.25,.006)],36)
+    for y,r in [(.015,.07),(.033,.063),(.178,.068),(.19,.069),(.206,.054),(.237,.018)]:
+        spin('Brass',(0,y,0),[(0,r-.004),(.001,r),(.004,r),(.005,r-.004)],32)
+    spin('Crystal',(0,0,0),[(.036,.053),(.177,.053)],32)
+    for k in range(6):
+        a=tau*k/6
+        x,z=.058*sin(a),.058*cos(a)
+        limb('Antique',(x,.033,z),(x,.18,z),.004,.004,8)
+        for sign in [-1,1]:
+            def curl(t):
+                phi=a+sign*.37*t
+                return .058*sin(phi),.14+.038*sin(t*pi*.5),.058*cos(phi)
+            for i in range(6):limb('Brass',curl(i/6),curl((i+1)/6),.0017,.0017,5)
+        egg('Coal',(.055*sin(a),.202,.055*cos(a)),(.004,.006,.003),(0,a,.4),n=8)
+    egg('Brass',(0,.253,0),(.009,)*3)
+    def handle(i):
+        a=i*tau/30
+        return .028*cos(a),.256+.028*sin(a),0
+    for i in range(30):limb('Brass',handle(i),handle(i+1),.0019,.0019,6)
+    b.cyl('White',(0,.073,0),.033,.075,24)
+    limb('Bark',(0,.105,0),(.002,.12,0),.002,.001)
+    egg('Light',(0,.131,0),(.011,.025,.011),(0,0,-.115),n=12)
+    for k in range(13):
+        a=k*2.48
+        x=.05+.05*cos(a)
+        z=.079+.026*sin(a)
+        b.foliage((x,.021,z),.034,5)
+        if k%3==0:egg('Berry',(x,.041,z),(.01,)*3,n=8)
+    b.parent=tray

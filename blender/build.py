@@ -183,8 +183,8 @@ def furniture():
   for t in [-1,1]:
    spin('Walnut',(.884*s,.045,.445*t+.154),[(0,.063),(.13,.084),(.16,.068),(.33,.055),(.4,.084),(.497,.084)])
  for i in range(6):box('Honey',(0,.563,.155+(i-2.5)*.218),(2.15,.102,.215),.013)
- box('Bark',(0,.641,.14),(1.025,.055,.628),.017)
- for i in range(3):candle(-.341+.179*i,.67,.065,.251-.06*i)
+ box('Walnut',(.256,.655,.128),(1.052,.081,.481),.017,(0,.21,0))
+ for i in range(2):candle(-.646+.192*i,.63,-.036,.197-.062*i)
  parent=I;part='Lodge'
  spin('Walnut',(3.018,0,.284),[(0,.414),(.061,.41),(.1,.24),(.24,.107),(.366,.163),(.512,.097),(.675,.22),(.725,.531),(.761,.61),(.806,.61),(.823,.56)],48)
  spin('Brass',(3.343,.827,.114),[(0,.215),(.054,.191),(.075,.129),(.146,.051),(.727,.028),(.873,.116)],32)
@@ -249,7 +249,7 @@ def winter_evening():
  parent=table
  # Two mugs with gilt rims, cocoa and tiny marshmallows.
  for s in [-1,1]:
-  x=.759*s;z=.165+s*.102
+  x=.835*s;z=.368+s*.182
   spin('White',(x,.619,z),[(0,0),(.005,.086),(.019,.091),(.165,.108),(.172,.109),(.178,.104),(.172,.098),(.154,.096),(.151,0)],28)
   cyl('Bark',(x,.775,z),.097,.007,28)
   for y,r in [(.659,.097),(.789,.11)]:cyl('Brass',(x,y,z),r,.006,28)
@@ -328,7 +328,7 @@ def material(name):
  col=tuple((v/255)**2.2 for v in bytes.fromhex(colors[name]))+(1,)
  bs=m.node_tree.nodes.get('Principled BSDF')
  bs.inputs['Base Color'].default_value=col
- if name in ['Brass','Gold','Iron']:
+ if name in ['Brass','Gold','Iron','Antique']:
   bs.inputs['Metallic'].default_value=.76;bs.inputs['Roughness'].default_value=.29
  if name=='Crystal':
   bs.inputs['Transmission Weight'].default_value=1

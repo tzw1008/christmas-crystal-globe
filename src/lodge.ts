@@ -205,9 +205,9 @@ function fire(scene: T.Scene) {
       scene,
       new T.PlaneGeometry(0.39, s === 1 ? 0.31 : 0.375),
       steam,
-      s * 0.759 - 0.394,
+      s * 0.835 - 0.394,
       s === 1 ? 0.938 : 0.966,
-      0.555 + s * 0.102,
+      0.758 + s * 0.182,
     )
     wisp.castShadow = false
   }
@@ -345,6 +345,17 @@ export async function cabin(
     if (['Linen', 'Curtain', 'Velvet', 'Wool', 'Plush', 'Flax'].includes(m.name)) {
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
+    }
+    if (m.name === 'Crystal') {
+      m.color.set('#ffe5a1')
+      m.transparent = true
+      m.opacity = 0.105
+      m.depthWrite = false
+      m.roughness = 0.17
+      m.emissive.set('#ff9c38')
+      m.emissiveIntensity = 0.72
+      if (m instanceof T.MeshPhysicalMaterial) m.transmission = 0
+      a.castShadow = false
     }
     if (m.name === 'Maple') m.color.multiplyScalar(1.47)
     if (m.name === 'Wool') m.color.multiplyScalar(1.27)
@@ -485,7 +496,9 @@ export async function cabin(
     const x = (i - 5) * 0.31
     glow(room, x, 2.11 - 0.124 * Math.sin(3.7 * x) ** 2, -3.08, 0.32, 0.53, '#ffb252')
   }
-  for (let i = 0; i < 3; i++) glow(room, -0.735 + 0.179 * i, 0.954 - 0.06 * i, 0.46, 0.49, 0.68, '#ffad4b')
+  for (let i = 0; i < 2; i++) glow(room, -1.04 + 0.192 * i, 0.86 - 0.062 * i, 0.354, 0.345, 0.57, '#ffad4b')
+  const lantern = glow(room, 0.227, 0.828, 0.437, 0.249, 0.71, '#ffae42')
+  const candle = lamp(room, 0.227, 0.83, 0.424, 0.034, 0.54, '#ffaf56')
   for (const x of [-1.339, -1.087, 1.087, 1.339]) {
     glow(room, x, Math.abs(x) > 1.2 ? 2.525 : 2.398, -3.485, 0.74, 0.64, '#ffae50')
   }
@@ -502,7 +515,7 @@ export async function cabin(
   lamp(room, -7, 4.21, -3.12, 95, 19, '#88baff')
   lamp(room, 3.18, 1.63, 0.284, 2.21, 4.7, '#ffbf73')
   lamp(room, 1.76, 1.79, -1.92, 0.77, 3.42)
-  lamp(room, -0.59, 1.09, 0.48, 0.61, 2.4)
+  lamp(room, -0.87, 1.01, 0.414, 0.51, 2.2)
   const shade = paint(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
     g.addColorStop(0, '#120708ea')
@@ -567,6 +580,9 @@ export async function cabin(
       photo = next
     },
     tick(t: number) {
+      const flutter = 1 + 0.07 * Math.sin(t * 6.7) + 0.03 * Math.sin(t * 13.1)
+      lantern.material.opacity = 0.71 * flutter
+      candle.intensity = 0.034 * flutter
       globe.tick(t)
       mobile.rotation.y = 0.208 * Math.sin(t * 0.44)
       mobile.rotation.z = 0.039 * Math.sin(t * 0.68)
