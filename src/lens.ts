@@ -34,7 +34,7 @@ void main(){
 const compose = `
 varying vec2 v;
 uniform sampler2D world,depth,base,room,bloom;
-uniform float threshold, dissolve;
+uniform float threshold, dissolve, tableFocus;
 uniform sampler2D previous;
 uniform bool miniature;
 uniform float time,aspect,radius,outer,flash,zoom,focus,aperture;
@@ -76,6 +76,11 @@ float pane(vec2 p,float angle,float extent,float width,float center) {
  float edge=max(abs(t)-1.,abs(x)-halfWidth);
  return (1.-smoothstep(-.014,.017,edge))*smoothstep(.0,.2,1.-abs(t));
 }
+vec2 deskUV(){
+  vec2 uv=(v-.5)*vec2(min(1.,aspect/1.777),min(1.,1.777/aspect))/zoom+.5;
+  uv.y+=min(0.,radius-.39)*.53;
+  return uv;
+}
 void main(){
  vec2 loc=v-vec2(0.,.044*outer*(1.-smoothstep(.38,.5,radius)));
  // Project the opening snow scene into a square, without the desk or stand.
@@ -85,8 +90,7 @@ void main(){
  float r=length(p),r2=min(r*r,1.);
  vec3 c;
  if(outer>0.){
-  vec2 tableUV=(v-.5)*vec2(min(1.,aspect/1.777),min(1.,1.777/aspect))/zoom+.5;
-  tableUV.y+=min(0.,radius-.39)*.53;
+  vec2 tableUV=deskUV();
   vec3 desk=texture2D(room,tableUV).rgb*.765+vec3(.012,.011,.013);
   // Sparse drifting points of reflected candlelight in the foreground.
   vec2 cell=q*8.+vec2(.25*sin(time*.22+q.y*5.),-time*.078);
@@ -126,13 +130,24 @@ void main(){
   vec4 b=texture2D(base,loc);
   c=mix(desk,c,1.-smoothstep(.997,1.004,r));
   c=mix(c,b.rgb,b.a);
- }else c=village(v,(v-.5)*.018*flash);
+ }else {
+   c=village(v,(v-.5)*.018*flash);
+   // Ease the distant cabin into the opening bokeh before the match cut.
+   // Keep the actual 3D parcels, flame and globe in the foreground.
+   if(tableFocus>0.){
+     float d=.035/(1.-texture2D(depth,v).r*(1.-.035/100.));
+     float farMask=smoothstep(.23,.53,d-focus);
+     vec3 lights=texture2D(room,deskUV(),3.5).rgb;
+     c=mix(c,.7*lights+vec3(.009,.009,.013)+texture2D(bloom,v).rgb*.15,farMask*tableFocus);
+   }
+ }
  c+=vec3(.49,.66,1.)*flash*(.112+dot(q,q)*1.7);
  c*=1.-.34*smoothstep(.2,.795,length(v-.5));
  vec3 result=mix(tonemap(c*.88),vec3(1.,.765,.42),threshold);
  if(dissolve>0.){
    float halo=exp(-5.*abs(r-1.))*dissolve*(1.-dissolve);
-   result=mix(result,texture2D(previous,v).rgb,dissolve)+halo*vec3(.44,.33,.16);
+   float fade=mix(dissolve,smoothstep(.29,.85,dissolve),smoothstep(1.15,1.45,r));
+   result=mix(result,texture2D(previous,v).rgb,fade)+halo*vec3(.44,.33,.16);
  }
  gl_FragColor=vec4(result,1.);
  #include <colorspace_fragment>
@@ -195,6 +210,7 @@ export async function lens(
     previous: { value: null as T.Texture | null },
     dissolve: { value: 0 },
     threshold: { value: 0 },
+    tableFocus: { value: 0 },
     room: { value: room },
     world: { value: image.texture },
     depth: { value: image.depthTexture },
@@ -244,6 +260,7 @@ export async function lens(
       threshold = 0,
       freeze = false,
       dissolve = 0,
+      tableFocus = 0,
     ) {
       const u = uniforms
       outside.value = outer
@@ -254,6 +271,7 @@ export async function lens(
         still = undefined
       }
       u.time.value = t
+      u.tableFocus.value = tableFocus
       u.threshold.value = threshold
       u.flash.value = flash
       u.zoom.value = zoom
@@ -262,6 +280,7 @@ export async function lens(
       const d = camera.position.distanceTo(V(0, 3.16, 0))
       u.radius.value =
         (7 / Math.sqrt(Math.max(0.0001, d * d - 49))) * 0.5 * camera.projectionMatrix.elements[5]
+      if (tableFocus) u.radius.value = Math.min(0.3735, 0.462 * u.aspect.value)
       if (outer > 0) {
         const key = d.toFixed(4) + '/' + camera.fov
         if (key !== cached) {

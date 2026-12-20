@@ -141,30 +141,78 @@ def dress(b):
     b.part='Lodge'
 
 
+
+def parcel(b, tray, x, z, w, h, yaw):
+    # Wrapped lid with a slight overhang. The ribbon follows the lip and
+    # opens into two pleated satin loops and a pair of falling tails.
+    b.parent=tray@b.moved((x,0,z),(0,yaw,0))
+    b.box('Kraft',(0,h*.43,0),(w,h*.86,w*.86),.003)
+    b.box('Kraft',(0,h*.92,0),(w*1.04,h*.16,w*.9),.003)
+    for turn in [0,pi/2]:
+        depth=.5 if turn else .43
+        path=[(.001,depth+.004),(.827*h,depth+.005),(.85*h,depth+.026),
+              (.98*h,depth+.026),(h+.001,depth+.012),(h+.001,0)]
+        path+=[(y,-d) for y,d in path[-2::-1]]
+        def band(a,t):
+            u=a/pi*1.125-1
+            y,d=path[round(t*(len(path)-1))]
+            ridge=.0009*(1+cos(u*pi))
+            return (.112*w*u, y+ridge,d*(w+ridge))
+        b.grid('Satin',band,9,len(path)-1,b.moved((0,0,0),(0,turn,0)),False)
+    for side in [-1,1]:
+        def loop(a,t):
+            u=a/pi*1.125-1
+            k=t*tau
+            flare=.5-.5*cos(k)
+            fold=.017*sin(5*u+.4)*(.4+.6*flare)
+            dx=.015+.405*flare
+            dy=.081+(.157+.034*side)*flare+.118*sin(k)+.065*flare*u+fold
+            dz=(.044+.122*flare)*u+.055*sin(k)+.056*side*flare
+            return side*w*dx,h+w*dy,w*dz
+        b.grid('Satin',loop,9,30,closed=False)
+        def tail(a,t):
+            u=a/pi*1.125-1
+            bend=max(0,(t-.6)*2.5)
+            x=.24*sin(t*2.3)+bend*.1+.088*u
+            y=.035+.046*sin(t*5)-.484*bend**1.52+.065*(1-abs(u))*bend**5
+            z=.047+.445*sin(min(t/.65,1)*pi/2)+.022*sin(7*bend)+.015*cos(4*u+t*5)
+            return side*x*w,h+w*y,z*w
+        b.grid('Satin',tail,9,24,closed=False)
+    b.egg('Satin',(0,h+w*.087,0),(w*.09,w*.069,w*.089),(0,.21,-.26),16,.74)
+
+def winter_spray(b,tray,x,z,turn,scale):
+    # Short opposing needles follow each stem, with a few snowy tips.
+    b.parent=tray@b.moved((x,0,z),(0,turn,0))
+    for j in range(6):
+        angle=j*1.05+.13
+        def point(t,r=0,lift=0):
+            return (scale*(t*cos(angle)-r*sin(angle)),.008+scale*(.27*t+lift),scale*(t*sin(angle)+r*cos(angle)))
+        b.limb('Bark',point(0),point(.077),.002,.001,5)
+        for i in range(10):
+            t=.007*i
+            for s in [-1,1]:
+                r=s*(.017-.009*i/10)
+                tip=point(t+.021,r,.011+.006*sin(i*4+j))
+                b.limb('Twig' if (i+j)%3==0 else 'Pine',point(t),tip,.0024*scale,.00045,4)
+                if (i+3*j)%7==0:b.egg('Snow',tip,(.003*scale,)*3,n=6)
+    for i in range(5):
+        a=i*tau/5
+        b.egg('Berry',(.021*cos(a)*scale,(.042+.008*sin(3*a))*scale,.019*sin(a)*scale),(.011*scale,)*3,n=10)
+
 def ornaments(b,tray):
-    # Keep both parcels and the lantern inside the 48 cm wide tray depth.
-    box,egg,limb,spin=b.box,b.egg,b.limb,b.spin
-    b.colors.update(Antique='ae7032',Stock='e4ae6d')
+    # The camera sees -X on the left throughout the push-in.
+    egg,limb,spin=b.egg,b.limb,b.spin
+    b.colors.update(Antique='774625',Kraft='b27847',Satin='ab0e23',Rosewood='663021',Beeswax='ffbc64')
     b.part='Parcels'
-    for x,z,w,h,yaw in [(-.383,-.042,.158,.139,-.19),(-.321,.103,.104,.078,.16)]:
-        b.parent=tray@b.moved((x,0,z),(0,yaw,0))
-        box('Stock',(0,h*.5,0),(w,h,w*.86),.004)
-        box('Stock',(0,h*.92,0),(w*1.046,.16*h,w*.91),.003)
-        for a in [0,pi/2]:
-            box('Velvet',(0,h*.5,0),(w*.16,h+.003,w*(.925 if a==0 else 1.06)),.001,(0,a,0))
-        for side in [-1,1]:
-            def loop(a,t):
-                u=t*tau
-                return (side*w*(.17-.17*cos(u)),h+.02*w+w*(.11-.098*cos(u)+.097*sin(u)),w*(.19*(a/tau-.5)+.045*sin(u)))
-            b.grid('Velvet',loop,5,22,closed=False)
-            limb('Ruby',(0,h+.004,0),(w*.21*side,h+.006,w*.35),w*.043,w*.068,6)
-        egg('Ruby',(0,h+w*.068,0),(w*.086,w*.06,w*.079),n=12)
-        egg('Gold',(0,h+w*.09,w*.071),(w*.025,)*3,n=8)
+    parcel(b,tray,-.438,-.029,.146,.162,-.14)
+    parcel(b,tray,-.419,.106,.096,.081,.09)
+    winter_spray(b,tray,-.342,.055,.15,1.04)
+    winter_spray(b,tray,-.327,-.03,.06,1.14)
     b.part='Lantern'
-    b.parent=tray@b.moved((.377,0,-.018),(0,.09,0))
+    b.parent=tray@b.moved((.412,0,-.045),(0,.138,0))@b.Matrix.Diagonal((1.02,1.052,1.02,1))
     spin('Antique',(0,0,0),[(0,0),(0,.064),(.009,.069),(.018,.068),(.023,.058),(.03,.06),(.036,.061),(.036,0)],32)
     spin('Antique',(0,0,0),[(.177,0),(.177,.068),(.184,.073),(.19,.068),(.194,.057),(.208,.051),(.219,.04),(.227,.023),(.234,.015),(.244,.018),(.25,.006)],36)
-    for y,r in [(.015,.07),(.033,.063),(.178,.068),(.19,.069),(.206,.054),(.237,.018)]:
+    for y,r in [(.015,.07),(.033,.063),(.178,.068),(.19,.069),(.237,.018)]:
         spin('Brass',(0,y,0),[(0,r-.004),(.001,r),(.004,r),(.005,r-.004)],32)
     spin('Crystal',(0,0,0),[(.036,.053),(.177,.053)],32)
     for k in range(6):
@@ -176,19 +224,24 @@ def ornaments(b,tray):
                 phi=a+sign*.37*t
                 return .058*sin(phi),.14+.038*sin(t*pi*.5),.058*cos(phi)
             for i in range(6):limb('Brass',curl(i/6),curl((i+1)/6),.0017,.0017,5)
-        egg('Coal',(.055*sin(a),.202,.055*cos(a)),(.004,.006,.003),(0,a,.4),n=8)
+        for j in range(6):
+            phi=tau*j/6
+            th=a+.49+.09*sin(phi)
+            rad=.052-.004*cos(phi)
+            egg('Coal',(rad*sin(th),.208+.005*cos(phi),rad*cos(th)),(.0025,.0048,.0018),(-.68,th,-phi),n=8)
+        for j in range(5):
+            th=a+j*tau/30
+            egg('Brass',(.068*sin(th),.011,.068*cos(th)),(.003,.002,.002),(0,th,.36),n=6)
     egg('Brass',(0,.253,0),(.009,)*3)
     def handle(i):
         a=i*tau/30
         return .028*cos(a),.256+.028*sin(a),0
     for i in range(30):limb('Brass',handle(i),handle(i+1),.0019,.0019,6)
-    b.cyl('White',(0,.073,0),.033,.075,24)
-    limb('Bark',(0,.105,0),(.002,.12,0),.002,.001)
-    egg('Light',(0,.131,0),(.011,.025,.011),(0,0,-.115),n=12)
-    for k in range(13):
-        a=k*2.48
-        x=.05+.05*cos(a)
-        z=.079+.026*sin(a)
-        b.foliage((x,.021,z),.034,5)
-        if k%3==0:egg('Berry',(x,.041,z),(.01,)*3,n=8)
+    spin('Beeswax',(0,0,0),[(.036,0),(.036,.035),(.091,.035),(.1,.034),(.103,.03),(.097,.017),(.096,0)],32)
+    limb('Bark',(0,.096,0),(.002,.11,0),.002,.001)
+    def flame(a,t):
+        r=.008*sin(pi*t)**.68*(1.5-t)
+        return .005+.004*t*t+r*sin(a),.105+.036*t,r*cos(a)
+    b.grid('Light',flame,12,9)
+    winter_spray(b,tray,.469,.022,.23,.93)
     b.parent=tray

@@ -690,6 +690,7 @@ async function start() {
     const pose = position(selected)
     const leavingTable = moving && !destination && inRoom(prior)
     let shift = 0,
+      tableFocus = 0,
       freeze = false,
       dissolve = 0
     let indoor = inRoom(selected),
@@ -729,6 +730,7 @@ async function start() {
             .add(camera.position)
           camera.fov = T.MathUtils.lerp(oldFov, outsideFov(), amount)
           shift = 0.088 * amount
+          tableFocus = T.MathUtils.smoothstep(amount, 0.48, 1)
           if (u >= cut) matched = freeze = true
         } else {
           indoor = false
@@ -797,12 +799,13 @@ async function start() {
       outer,
       flash,
       1 + travel * 0.76,
-      camera.position.distanceTo(target),
+      tableFocus ? camera.position.distanceTo(tableCenter) : camera.position.distanceTo(target),
       indoor ? 0 : aperture,
       indoor ? home!.room : world,
       threshold,
       freeze,
       dissolve,
+      tableFocus,
     )
     moon.shadow.autoUpdate = false
     frames++

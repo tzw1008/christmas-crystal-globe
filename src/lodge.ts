@@ -346,13 +346,51 @@ export async function cabin(
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
     }
+    if (m.name === 'Kraft') {
+      m.color.set('#bd8052')
+      m.map = m.bumpMap = paint(256, 256, (c) => {
+        c.fillStyle = '#eeddd1'
+        c.fillRect(0, 0, 256, 256)
+        // Use a local grain pattern so the rest of the room keeps its random seed.
+        for (let i = 0; i < 18500; i++) {
+          c.fillStyle = i % 2 ? '#773c2535' : '#fff9de47'
+          c.fillRect(
+            ((i * 0.754877666) % 1) * 256,
+            ((i * 0.569840296) % 1) * 256,
+            1.3 + 1.1 * Math.cos(i),
+            1.3,
+          )
+        }
+      })
+      m.map.wrapS = m.map.wrapT = T.RepeatWrapping
+      m.roughness = 0.78
+      m.bumpScale = 0.00026
+      const uv = a.geometry.attributes.uv
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 9, uv.getY(i) * 9)
+    }
+    if (m.name === 'Satin') {
+      m.side = T.DoubleSide
+      m.roughness = 0.32
+      m.metalness = 0.31
+      m.bumpMap = fabric
+      m.bumpScale = 0.00065
+    }
+    if (m.name === 'Rosewood') {
+      m.map = m.bumpMap = wood
+      m.bumpScale = 0.0022
+      m.roughness = 0.37
+    }
+    if (m.name === 'Beeswax') {
+      m.emissive.set('#ff8a1e')
+      m.emissiveIntensity = 0.31
+    }
     if (m.name === 'Crystal') {
-      m.color.set('#ffe5a1')
+      m.color.set('#ffac53')
       m.transparent = true
-      m.opacity = 0.105
+      m.opacity = 0.17
       m.depthWrite = false
       m.roughness = 0.17
-      m.emissive.set('#ff9c38')
+      m.emissive.set('#ff7615')
       m.emissiveIntensity = 0.72
       if (m instanceof T.MeshPhysicalMaterial) m.transmission = 0
       a.castShadow = false
@@ -496,13 +534,12 @@ export async function cabin(
     const x = (i - 5) * 0.31
     glow(room, x, 2.11 - 0.124 * Math.sin(3.7 * x) ** 2, -3.08, 0.32, 0.53, '#ffb252')
   }
-  for (let i = 0; i < 2; i++) glow(room, -1.04 + 0.192 * i, 0.86 - 0.062 * i, 0.354, 0.345, 0.57, '#ffad4b')
-  const lantern = glow(room, 0.227, 0.828, 0.437, 0.249, 0.71, '#ffae42')
-  const candle = lamp(room, 0.227, 0.83, 0.424, 0.034, 0.54, '#ffaf56')
+  const lantern = glow(room, 0.261, 0.826, 0.429, 0.31, 0.71, '#ff8d24')
+  const candle = lamp(room, 0.261, 0.826, 0.388, 0.022, 0.52, '#ff842d')
   for (const x of [-1.339, -1.087, 1.087, 1.339]) {
     glow(room, x, Math.abs(x) > 1.2 ? 2.525 : 2.398, -3.485, 0.74, 0.64, '#ffae50')
   }
-  for (const x of [-1.294, 1.294]) glow(room, x, 0.536, -2.953, 0.786, 0.52, '#ffad5b')
+  for (const x of [-0.94, 0.94]) glow(room, x, 0.536, -2.953, 0.786, 0.52, '#ffad5b')
   const key = new T.SpotLight('#ffd4a7', 40, 13, 1.13, 0.81, 1.7)
   key.position.set(-1.04, 4.39, 1.15)
   key.target.position.set(0, 0.35, -2)
@@ -515,7 +552,7 @@ export async function cabin(
   lamp(room, -7, 4.21, -3.12, 95, 19, '#88baff')
   lamp(room, 3.18, 1.63, 0.284, 2.21, 4.7, '#ffbf73')
   lamp(room, 1.76, 1.79, -1.92, 0.77, 3.42)
-  lamp(room, -0.87, 1.01, 0.414, 0.51, 2.2)
+  lamp(room, -0.276, 1.037, 0.771, 0.139, 0.78, '#ffb475')
   const shade = paint(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
     g.addColorStop(0, '#120708ea')
@@ -538,6 +575,43 @@ export async function cabin(
     spot.rotation.x = -Math.PI / 2
     spot.castShadow = false
   }
+  // Contact shadows on the serving tray are shorter than the room's shadow texels.
+  const tray = group(room, -0.138, 0.696, 0.518)
+  tray.rotation.y = 0.21
+  for (const [x, z, w, d] of [
+    [0, 0, 0.59, 0.55],
+    [-0.438, -0.029, 0.26, 0.235],
+    [-0.419, 0.106, 0.2, 0.16],
+    [0.412, -0.045, 0.24, 0.22],
+  ]) {
+    const spot = mesh(tray, new T.PlaneGeometry(w, d), ao, x, 0, z)
+    spot.rotation.x = -Math.PI / 2
+  }
+  // Broken reflections along the grain of the polished wood.
+  const sheen = paint(128, 256, (c) => {
+    const g = c.createRadialGradient(64, 0, 0, 64, 0, 64)
+    g.addColorStop(0, '#ffdb85')
+    g.addColorStop(0.29, '#ffa234ab')
+    g.addColorStop(1, '#ff5c0300')
+    c.scale(1, 4)
+    c.fillStyle = g
+    c.fillRect(0, 0, 128, 64)
+    c.resetTransform()
+    c.globalCompositeOperation = 'destination-out'
+    for (let j = 0; j < 256; j++) {
+      c.fillStyle = 'rgba(0,0,0,' + (0.45 + 0.27 * Math.sin(2.17 * j) + 0.17 * Math.cos(j * 0.24)) + ')'
+      c.fillRect(0, j, 128, 1)
+    }
+  })
+  const gleam = new T.MeshBasicMaterial({
+    map: sheen,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    opacity: 0.6,
+  })
+  const reflection = mesh(tray, new T.PlaneGeometry(0.17, 0.222), gleam, 0.412, 0.001, 0.114)
+  reflection.rotation.x = -Math.PI / 2
   lamp(room, 0, 2.57, -2.74, 1.32, 3.56, '#ffbd71')
   lamp(room, -1.85, 3.16, -2.72, 3.62, 4.58, '#ffb473')
   const nightlight = lamp(cradle, 1.923, 1.484, 0.099, 0.42, 1.51, '#ffbf74')
@@ -581,8 +655,9 @@ export async function cabin(
     },
     tick(t: number) {
       const flutter = 1 + 0.07 * Math.sin(t * 6.7) + 0.03 * Math.sin(t * 13.1)
-      lantern.material.opacity = 0.71 * flutter
-      candle.intensity = 0.034 * flutter
+      lantern.material.opacity = 0.83 * flutter
+      candle.intensity = 0.022 * flutter
+      gleam.opacity = 0.6 * flutter
       globe.tick(t)
       mobile.rotation.y = 0.208 * Math.sin(t * 0.44)
       mobile.rotation.z = 0.039 * Math.sin(t * 0.68)

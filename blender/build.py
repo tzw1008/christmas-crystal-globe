@@ -151,7 +151,9 @@ def hearth():
   sprig(x,2.043-.124*sin(3.7*x)**2,-3.26,i)
  for s in [-1,1]:
   for h,x in [(.41,1.34),(.28,1.085)]:candle(s*x,2.082,-3.535,h)
-  for x in [1.043,1.294]:candle(x*s,.195,-3.033,.31 if x>1.2 else .232)
+  # Nest the fireside pair against the jambs so the near globe has a clear silhouette.
+  candle(.94*s,.195,-3.033,.286)
+  candle(1.18*s,.195,-3.033,.153)
   x=s*1.184
   limb('Velvet',(x,1.932,-3.212),(x+s*.088,1.422,-3.177),.115,.122,16)
   egg('Velvet',(x+s*.16,1.411,-3.183),(.224,.114,.123),(0,0,.3*s),16,.76)
@@ -183,8 +185,7 @@ def furniture():
   for t in [-1,1]:
    spin('Walnut',(.884*s,.045,.445*t+.154),[(0,.063),(.13,.084),(.16,.068),(.33,.055),(.4,.084),(.497,.084)])
  for i in range(6):box('Honey',(0,.563,.155+(i-2.5)*.218),(2.15,.102,.215),.013)
- box('Walnut',(.256,.655,.128),(1.052,.081,.481),.017,(0,.21,0))
- for i in range(2):candle(-.646+.192*i,.63,-.036,.197-.062*i)
+ box('Rosewood',(.256,.655,.128),(1.052,.081,.481),.017,(0,.21,0))
  parent=I;part='Lodge'
  spin('Walnut',(3.018,0,.284),[(0,.414),(.061,.41),(.1,.24),(.24,.107),(.366,.163),(.512,.097),(.675,.22),(.725,.531),(.761,.61),(.806,.61),(.823,.56)],48)
  spin('Brass',(3.343,.827,.114),[(0,.215),(.054,.191),(.075,.129),(.146,.051),(.727,.028),(.873,.116)],32)
@@ -273,7 +274,7 @@ def winter_evening():
   # Brackets under the mantel, and two candle lanterns on the hearthstone.
   box('Walnut',(s*1.184,1.738,-3.612),(.206,.236,.218),.019)
   limb('Honey',(s*1.184,1.553,-3.684),(s*1.184,1.849,-3.417),.084,.093,8)
-  x=1.287*s
+  x=.94*s
   for y in [.204,.578]:box('Iron',(x,y,-3.044),(.261,.024,.267),.008)
   for i in [-1,1]:
    for j in [-1,1]:cyl('Brass',(x+i*.112,.382,-3.044+j*.113),.011,.373,6)
@@ -330,6 +331,9 @@ def material(name):
  bs.inputs['Base Color'].default_value=col
  if name in ['Brass','Gold','Iron','Antique']:
   bs.inputs['Metallic'].default_value=.76;bs.inputs['Roughness'].default_value=.29
+ if name=='Satin':
+  bs.inputs['Roughness'].default_value=.36
+  bs.inputs['Metallic'].default_value=.21
  if name=='Crystal':
   bs.inputs['Transmission Weight'].default_value=1
   bs.inputs['Roughness'].default_value=.086
@@ -353,7 +357,7 @@ def occlusion(label):
  dirs=[Vector((sin(i*2.4)*M.sqrt(1-((i+.5)/N)**2),cos(i*2.4)*M.sqrt(1-((i+.5)/N)**2),(i+.5)/N)) for i in range(N)]
  for o in bpy.context.scene.objects:
   data=o.data
-  if data.materials[0].name not in ['Wool','Plush','Maple','Linen','Slate0','Slate1','Slate2','Slate3','Slate4','Slate5','Plaid','Velvet','White','Ruby','Curtain','Berry','Stucco','Sash','Cedar','Oak','Walnut','Snow','Honey']:continue
+  if data.materials[0].name not in ['Kraft','Satin','Wool','Plush','Maple','Linen','Slate0','Slate1','Slate2','Slate3','Slate4','Slate5','Plaid','Velvet','White','Ruby','Curtain','Berry','Stucco','Sash','Cedar','Oak','Walnut','Snow','Honey']:continue
   attr=data.color_attributes.new(name='Ambient',type='BYTE_COLOR',domain='POINT')
   data.color_attributes.active_color=attr
   for i,v in enumerate(data.vertices):
@@ -385,7 +389,7 @@ def finish(label):
    for li in face.loop_indices:
     x,y,z=geo.vertices[geo.loops[li].vertex_index].co
     uv.data[li].uv=((x if axis!=0 else y)*.57,(y if axis==2 else z)*.57)
-  if m in ['Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet','Wool','Damask']:geo.materials[0].use_backface_culling=False
+  if m in ['Satin','Curtain','Shade','Light','Pine','Twig','Gold','Brass','Linen','Plaid','Velvet','Wool','Damask']:geo.materials[0].use_backface_culling=False
  occlusion(label)
  dest=root/'private'/(label+'.glb')
  bpy.ops.export_scene.gltf(filepath=str(dest),export_format='GLB',export_apply=True,export_vertex_color='ACTIVE',export_yup=True,export_cameras=False,export_lights=False)
