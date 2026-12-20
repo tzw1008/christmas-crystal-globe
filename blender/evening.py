@@ -170,6 +170,13 @@ def parcel(b, tray, x, z, w, h, yaw):
             dz=(.044+.122*flare)*u+.055*sin(k)+.056*side*flare
             return side*w*dx,h+w*dy,w*dz
         b.grid('Satin',loop,9,30,closed=False)
+        # A few flecks caught by the top of the ribbon, off the knot.
+        for i in range(10):
+            pt=loop(tau*(.42+.23*sin(5*i)),.301+.015*i)
+            b.egg('Rime',pt,(w*.017,w*.013,w*.016),n=6)
+        for j in range(14):
+            px=side*w*(.16+.025*j)
+            b.egg('Rime',(px,h+.0006,w*(.34+.067*sin(j*8))),(w*.023,.0016,w*.019),n=6)
         def tail(a,t):
             u=a/pi*1.125-1
             bend=max(0,(t-.6)*2.5)
@@ -199,6 +206,82 @@ def winter_spray(b,tray,x,z,turn,scale):
         a=i*tau/5
         b.egg('Berry',(.021*cos(a)*scale,(.042+.008*sin(3*a))*scale,.019*sin(a)*scale),(.011*scale,)*3,n=10)
 
+def snow_boughs(b,tray):
+    """A rear cutting peeks over the bows, shorter sprays lie by the boxes."""
+    from random import Random
+    rand=Random(907).uniform
+    V=b.Vector
+    up=V((0,1,0))
+    b.parent=tray
+    b.colors.update(Holly='830b20',Rime='d5d7d9')
+    def sprig(start,end,arch,icy=True):
+        a,c=V(start),V(end)
+        v=(c-a).normalized()
+        right=v.cross(up).normalized()
+        top=right.cross(v)
+        def axis(t):
+            return a.lerp(c,t)+up*(arch*sin(pi*t))
+        for i in range(4):
+            b.limb('Bark',axis(i/4),axis((i+1)/4),.0027-i*.00042,.0023-i*.00042,5)
+        # Tapered three-sided needles, staggered around the twig.
+        n=int((c-a).length*895)
+        for i in range(n):
+            t=i/n
+            p=axis(t)
+            angle=i*2.4+rand(-.28,.28)
+            outward=right*cos(angle)+top*sin(angle)
+            blade=v*rand(.014,.031)+outward*(rand(.015,.027)*(1-.52*t))
+            if (p+blade).y<.002:blade.y=.002-p.y
+            mid=p+blade*.29
+            side=blade.cross(v).normalized()*rand(.0018,.003)
+            vertices=[p,mid+side,mid+outward*.0022,mid-side,p+blade]
+            faces=[(0,2,1),(0,3,2),(0,1,3),(4,1,2),(4,2,3),(4,3,1)]
+            b.put('Twig' if i%4==0 else 'Pine',vertices,faces,smooth=True)
+        # Broken caps on the upper needles with smaller crumbs at the edges.
+        if not icy:return
+        for j in range(1,14):
+            if j%5==0:continue
+            t=j/14
+            p=axis(t)+top*(.013-.004*t)+right*rand(-.006,.006)
+            w=rand(.004,.009)*(1-.25*t)
+            b.egg('Rime',p,(w,.43*w,.86*w),(.1,t,.16),6,.8)
+            q=p+right*rand(-.011,.011)+up*rand(-.005,.003)
+            b.egg('Rime',q,(.0032,.0026,.003),n=6)
+    def holly(root, fruit):
+        for i,(x,y,z,r) in enumerate(fruit):
+            b.limb('Bark',root,(x,y,z),.0015,.00065,4)
+            b.egg('Holly',(x,y,z),(r,.98*r,r),n=12)
+            if i%3!=0:
+                b.egg('Rime',(x-r*.18,y+r*.88,z+r*.12),(r*.62,r*.23,r*.51),(.15,0,.21),8)
+            b.egg('Bark',(x+.16*r,y+.22*r,z+.95*r),(.0013,)*3,n=6)
+    # The cutting is held between the tall box and the back rim of the tray.
+    root=(-.491,.008,-.163)
+    fork=(-.477,.216,-.144)
+    b.limb('Bark',root,fork,.004,.003)
+    sprig(fork,(-.516,.242,-.091),.017)
+    sprig(fork,(-.511,.205,-.112),.014,False)
+    sprig(fork,(-.411,.225,-.113),.017,False)
+    sprig((-.48,.176,-.149),(-.395,.177,-.107),.021,False)
+    sprig(fork,(-.385,.239,-.111),.026)
+    sprig(fork,(-.406,.213,-.082),.009)
+    sprig(fork,(-.42,.286,-.152),.008)
+    sprig((-.48,.171,-.148),(-.353,.165,-.114),.031)
+    holly(fork,[(-.477,.244,-.109,.011),(-.46,.25,-.112,.008),(-.473,.253,-.132,.009)])
+    # Low fan along the right side of the gifts, clear of the engraved base.
+    near=(-.366,.012,.058)
+    sprig(near,(-.276,.016,.025),.005,False)
+    sprig(near,(-.281,.049,-.001),.013,False)
+    sprig(near,(-.316,.022,.134),.017,False)
+    sprig(near,(-.284,.021,.094),.018)
+    sprig(near,(-.289,.084,-.035),.008)
+    sprig(near,(-.282,.036,.007),.015)
+    sprig(near,(-.331,.079,.046),.01)
+    sprig((-.475,.011,.095),(-.501,.028,.185),.008)
+    holly(near,[(-.313,.066,.029,.011),(-.294,.059,.027,.011),(-.3,.044,.043,.009),
+                (-.318,.051,.051,.01),(-.282,.046,.012,.012),(-.277,.029,.022,.009),
+                (-.337,.049,.06,.009),(-.341,.065,.029,.008)])
+
+
 def ornaments(b,tray):
     # The camera sees -X on the left throughout the push-in.
     egg,limb,spin=b.egg,b.limb,b.spin
@@ -206,8 +289,7 @@ def ornaments(b,tray):
     b.part='Parcels'
     parcel(b,tray,-.438,-.029,.146,.162,-.14)
     parcel(b,tray,-.419,.106,.096,.081,.09)
-    winter_spray(b,tray,-.342,.055,.15,1.04)
-    winter_spray(b,tray,-.327,-.03,.06,1.14)
+    snow_boughs(b,tray)
     b.part='Lantern'
     b.parent=tray@b.moved((.412,0,-.045),(0,.138,0))@b.Matrix.Diagonal((1.02,1.052,1.02,1))
     spin('Antique',(0,0,0),[(0,0),(0,.064),(.009,.069),(.018,.068),(.023,.058),(.03,.06),(.036,.061),(.036,0)],32)

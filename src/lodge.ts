@@ -346,6 +346,14 @@ export async function cabin(
       m.map = m.bumpMap = fabric
       m.bumpScale = 0.003
     }
+    if (m.name === 'Holly') {
+      m.roughness = 0.23
+      m.metalness = 0.085
+    }
+    if (m.name === 'Rime') {
+      m.roughness = 0.91
+      m.emissive.set('#26232a')
+    }
     if (m.name === 'Kraft') {
       m.color.set('#bd8052')
       m.map = m.bumpMap = paint(256, 256, (c) => {
